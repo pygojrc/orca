@@ -37,23 +37,9 @@ import type {
   AcpHostBackendSettings,
   AcpLaunchSpec
 } from './acp-launch-contract'
+import { isBuiltinAcpAgent } from './acp-agent-id'
 
-const withCommandSettingArgs = (spec: AcpLaunchSpec, resolved: StructuredAgentCommand) =>
-  spec.commandSettingArgs
-    ? { ...resolved, prefixArgs: spec.commandSettingArgs(resolved.prefixArgs) }
-    : resolved
-
-const acpSearchPath = (
-  spec: AcpLaunchSpec,
-  env: Readonly<Record<string, string>>,
-  homePath: string
-): string =>
-  [
-    readWindowsDiscoveryPath(env) ?? env.PATH ?? env.Path,
-    ...spec.installDirectories({ env, homePath })
-  ]
-    .filter((entry): entry is string => Boolean(entry))
-    .join(delimiter)
+import { acpSearchPath, withCommandSettingArgs } from './acp-launch-search'
 
 type AcpCommandOptions<R> = {
   commandSettings?: StructuredAgentCommandSettings
@@ -81,7 +67,10 @@ export function resolveAcpLaunchCommand(
       resolveStructuredAgentCommand(spec.agent, settings, { pathEnv: searchPath, homePath }, stock)
     )
   const { managedRuntime } = spec
-  if (!managedRuntime || hasExplicitTuiLaunchCommand(settings, spec.agent)) {
+  if (
+    !managedRuntime ||
+    (isBuiltinAcpAgent(spec.agent) && hasExplicitTuiLaunchCommand(settings, spec.agent))
+  ) {
     return resolve(pathEnv)
   }
   const pin = managedRuntime.pin()
@@ -119,7 +108,12 @@ export async function resolveAcpLaunchCommandAsync(
       )
     )
   const { managedRuntime } = spec
-  if (!managedRuntime || hasExplicitTuiLaunchCommand(settings, spec.agent)) {
+  // Only a built-in agent has a managed runtime or a Command setting.
+  if (
+    !managedRuntime ||
+    !isBuiltinAcpAgent(spec.agent) ||
+    hasExplicitTuiLaunchCommand(settings, spec.agent)
+  ) {
     return resolve(pathEnv)
   }
   const pin = managedRuntime.pin()
@@ -263,6 +257,7 @@ export async function acpHostBackendInput(
   let commandResolutionError: Error | undefined
   const explicitCommand =
     !backend.spec.ignoreAgentCommandSetting &&
+    isBuiltinAcpAgent(backend.spec.agent) &&
     hasExplicitTuiLaunchCommand(settings, backend.spec.agent)
   if (explicitCommand) {
     try {

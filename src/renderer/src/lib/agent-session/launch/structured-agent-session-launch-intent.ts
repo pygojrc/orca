@@ -1,3 +1,4 @@
+import type { ChatAgentId } from '../../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 import { structuredAgentSessionCreateParams } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import { createOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import type {
@@ -23,7 +24,6 @@ import { createNonSecureContextUuid } from '../../../../../shared/identifiers/no
 import { StructuredAgentSessionOwnerUnresolvedError } from '@/lib/agent-session/launch/structured-agent-session-launch-errors'
 import type { StructuredAgentSessionCreateGate } from '@/lib/agent-session/launch/structured-agent-session-launch-errors'
 import type { StructuredLaunchSurfaceAddress } from './structured-agent-session-launch-record'
-import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 
@@ -33,7 +33,7 @@ export type StructuredAgentSessionLaunchIntent = {
   /** Fix/persist execution host when launch begins; same workspace IDs on other hosts must never alter ownership. */
   executionHostId: ExecutionHostId
   target: RuntimeClientTarget
-  agent: TuiAgent
+  agent: ChatAgentId
   params: StructuredAgentSessionCreateParams
   sendSelectionSupport?: boolean
   /** Client-only admission requirement; reacquired from the child after reload. */
@@ -56,7 +56,7 @@ type LaunchSeed = Readonly<Record<string, string>> | undefined
 function launchSeedOptions(
   state: ReturnType<typeof useAppStore.getState>,
   owner: Pick<StructuredAgentSessionLaunchIntent, 'target'>,
-  agent: TuiAgent,
+  agent: ChatAgentId,
   hostSeedOptions: LaunchSeed,
   resumeFrom?: StructuredAgentSessionResumeSource
 ): { seedOptions?: Readonly<Record<string, string>> } {
@@ -87,7 +87,7 @@ function structuredAgentSessionOwnerTarget(
 /** Use routed executionHostId or require exactly one catalog owner; never choose a launch host by fallback. */
 export function createStructuredAgentSessionLaunchIntent(
   worktreeId: string,
-  agent: TuiAgent,
+  agent: ChatAgentId,
   executionHostId?: ExecutionHostId,
   resumeFrom?: StructuredAgentSessionResumeSource,
   hostSeedOptions?: LaunchSeed,
@@ -124,7 +124,7 @@ export function createStructuredAgentSessionLaunchIntent(
 function buildStructuredAgentSessionLaunchIntent(
   worktreeId: string,
   owner: Pick<StructuredAgentSessionLaunchIntent, 'executionHostId' | 'target'>,
-  agent: TuiAgent,
+  agent: ChatAgentId,
   sessionId: string,
   resumeFrom: StructuredAgentSessionResumeSource | undefined,
   hostSeedOptions: LaunchSeed,
@@ -191,7 +191,7 @@ export function restoreStructuredAgentSessionLaunchIntent(args: {
   worktreeId: string
   executionHostId: ExecutionHostId
   sessionId: string
-  agent: TuiAgent
+  agent: ChatAgentId
   clientOperationId: string
   payloadFingerprint: string
   expectedRuntimeFence: number | null

@@ -714,6 +714,57 @@
       "agentActions": "{{agent}} 操作",
       "newAgentsTitle": "新智能体",
       "defaultSurfaceServerDescription": "{{host}} 启动的智能体使用此默认值，包括 CLI 和编排工作者。从此电脑打开的智能体使用此电脑的设置。",
+      "customAcp": {
+        "title": "自定义 ACP 智能体",
+        "description": "运行支持 Agent Client Protocol 的本地程序，直接在聊天中使用。Orca 直接启动程序，不经过 Shell。",
+        "add": "添加本地 ACP 命令",
+        "empty": "尚未添加自定义智能体。",
+        "edit": "编辑 {{value0}}",
+        "remove": "移除 {{value0}}",
+        "name": "显示名称",
+        "namePlaceholder": "我的智能体",
+        "command": "命令",
+        "commandDescription": "可执行文件路径，或 PATH 中的程序名。",
+        "args": "参数",
+        "argsDescription": "每行一个参数，按原样传递，不需要额外的引号，也不会展开 Shell 变量。",
+        "argLabel": "参数 {{value0}}",
+        "removeArg": "移除参数 {{value0}}",
+        "addArg": "添加参数",
+        "env": "环境变量",
+        "envHint": "变量值会保存在设置中。请使用智能体自身的凭据存储功能保管密钥。",
+        "envName": "变量 {{value0}} 名称",
+        "envValue": "变量 {{value0}} 值",
+        "removeEnv": "移除变量 {{value0}}",
+        "addEnv": "添加变量",
+        "cancel": "取消",
+        "save": "保存",
+        "commandPlaceholder": "my-agent",
+        "envNamePlaceholder": "NAME",
+        "envValuePlaceholder": "值",
+        "availability": "{{value0}} 可用性",
+        "models": {
+          "notSignedIn": "请先登录此智能体。",
+          "commandMissing": "Orca 无法运行此命令。",
+          "failed": "智能体没有返回模型列表。你仍可手动填写模型 ID。",
+          "label": "默认模型",
+          "description": "新聊天将使用此模型。刷新时，Orca 会在专用目录中启动一次智能体以获取模型列表。",
+          "saveFirst": "保存后可获取模型列表，也可以现在输入模型 ID。",
+          "agentDefault": "使用智能体的默认模型",
+          "listing": "正在获取…",
+          "refresh": "刷新",
+          "idPlaceholder": "或输入模型 ID",
+          "idLabel": "默认模型 ID",
+          "summary": "模型为 {{value0}}"
+        },
+        "limit": "最多可保存 {{limit}} 个自定义智能体。请先移除一个再添加。",
+        "saveFailed": "无法保存智能体，请重试。",
+        "tooLong": "高亮字段过长，无法保存。",
+        "permission": {
+          "label": "新聊天权限",
+          "description": "Orca 会处理智能体发来的权限请求。你可以在各个聊天的输入框中单独修改权限。"
+        }
+      },
+      "clearDefault": "清除默认智能体",
       "hideAgentDetails": "隐藏 {{agent}} 详情",
       "showAgentDetails": "显示 {{agent}} 详情",
       "cliUpdateCheck": {
@@ -9693,7 +9744,9 @@
           "remoteDetectionFailed": "无法检测已安装的智能体，请检查主机连接后重试",
           "retryDetection": "重试",
           "noAgentsDetected": "未检测到任何智能体，如果已安装智能体，检测可能已超时",
-          "9f30095d49": "智能体权限"
+          "9f30095d49": "智能体权限",
+          "24e032fa34": "默认",
+          "5f986a9b92": "设为默认"
         },
         "AppIconSelector": {
           "d5a112dc9b": "下一个图标",
@@ -36617,5 +36670,15 @@
   "resetUndo": {
     "message": "{{setting}} 已重置为默认值",
     "undo": "撤销"
+  },
+  "agentMenu": {
+    "customAcpAgent": {
+      "title": "打开 {{value0}} 聊天",
+      "missing": "找不到命令",
+      "badge": "ACP"
+    }
+  },
+  "agentCatalog": {
+    "customAcpAgent": "自定义 ACP 智能体"
   }
 }
