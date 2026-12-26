@@ -23,10 +23,40 @@ function sameAgent(a: CustomAcpAgent, b: CustomAcpAgent): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
+let configured: CustomAcpAgent[] = []
+const contributed = new Map<string, CustomAcpAgent>()
+
 /** Applies saved settings. An edited agent keeps its spec object, so adapters and metadata built
  *  from it launch the new command next time; a removed agent stops being registered. */
 export function syncCustomAcpAgents(saved: unknown): void {
-  const next = normalizeCustomAcpAgents(saved)
+  configured = normalizeCustomAcpAgents(saved)
+  for (const agent of configured) {
+    contributed.delete(agent.id)
+  }
+  refreshRegistry()
+}
+
+export function publishPluginAcp(agent: CustomAcpAgent, previous?: CustomAcpAgent): void {
+  if (configured.some((row) => row.id === agent.id) || contributed.get(agent.id) !== previous) {
+    throw new Error('ACP identifier already in use or registration changed')
+  }
+  contributed.set(agent.id, agent)
+  refreshRegistry()
+}
+
+export function withdrawPluginAcp(agent: CustomAcpAgent): void {
+  if (contributed.get(agent.id) === agent) {
+    contributed.delete(agent.id)
+    refreshRegistry()
+  }
+}
+
+export function pluginAcpAgents(): readonly CustomAcpAgent[] {
+  return [...contributed.values()]
+}
+
+function refreshRegistry(): void {
+  const next = [...configured, ...contributed.values()]
   let changed = next.length !== entries.size
   const kept = new Set<string>()
   for (const agent of next) {

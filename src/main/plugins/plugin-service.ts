@@ -95,6 +95,7 @@ export class PluginService {
         pluginKey,
         caller,
         findApprovedPlugin: resolveApproved,
+        acp: this.housekeeping.acp,
         runtimeDelegate: this.runtimeDelegate,
         pluginsDataDir: getPluginsDataDir(this.options.userDataPath),
         desktop: this.options.getDesktopFrameServices?.(),
@@ -147,6 +148,7 @@ export class PluginService {
   }
 
   private notifyChanged(contentPacksChanged: boolean): void {
+    this.housekeeping.acp.prune()
     for (const listener of this.changeListeners) {
       listener({ contentPacksChanged })
     }
@@ -282,9 +284,7 @@ export class PluginService {
     return plugin ? capabilityKinds(plugin.manifest.capabilities) : null
   }
 
-  readonly executeHostCall = (
-    ...args: Parameters<PluginServiceHostCall>
-  ): ReturnType<PluginServiceHostCall> => this.hostCall(...args)
+  readonly executeHostCall: PluginServiceHostCall = (...args) => this.hostCall(...args)
 
   invokeCommand(pluginKey: string, commandId: string, args?: unknown, startBy?: number) {
     const [plugin, workers] = [this.findApprovedPlugin(pluginKey), this.workerController]

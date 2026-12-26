@@ -35705,6 +35705,9 @@
       "alwaysAllow": "始终允许此插件打开 {{host}}"
     },
     "actionConfirmation": {
+      "acpLaunch": "允许 {{owner}} 运行本地 ACP 程序吗？",
+      "acpDetail": "请求操作 {{action}}，代理名称为“{{name}}”。此程序将以你的账户权限运行，可访问本地文件。注册后，在停用或退出 Orca 前，聊天可再次启动该程序。请只批准可信命令。\n\n{{argv}}",
+      "acpAllow": "允许程序运行",
       "cancel": "取消",
       "deleteAutomation": "{{plugin}} 想要删除自动化“{{automation}}”",
       "deleteAutomationDetail": "此自动化并非由该插件创建，删除后它将停止按计划运行，并从“自动化”中移除",

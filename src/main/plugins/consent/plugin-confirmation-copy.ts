@@ -69,6 +69,21 @@ export function pluginConfirmationCopy(
   pluginName: string,
   subject: PluginConfirmationSubject
 ): PluginActionConfirmationRequest {
+  if (subject.kind === 'acp.launch') {
+    return {
+      message: translateMain(
+        'plugins.actionConfirmation.acpLaunch',
+        'Allow {{owner}} to run a local ACP program?',
+        { owner: subject.owner }
+      ),
+      detail: translateMain(
+        'plugins.actionConfirmation.acpDetail',
+        '{{action}} “{{name}}”. This program runs with your account permissions and can access local files. Registration allows future chat launches until disabled or Orca exits. Only approve trusted commands.\n\n{{argv}}',
+        { action: subject.action, name: subject.name, argv: subject.argv }
+      ),
+      confirmLabel: translateMain('plugins.actionConfirmation.acpAllow', 'Allow program')
+    }
+  }
   const values = { plugin: pluginName, automation: excerpt(subject.automation.name, NAME_MAX) }
   const identity = automationIdentity(subject.automation)
   if (subject.kind === 'automation.delete') {

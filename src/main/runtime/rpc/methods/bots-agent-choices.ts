@@ -1,3 +1,4 @@
+import { pluginAcpAgents } from '../../../acp/custom/custom-acp-agent-registry'
 import { normalizeCustomAcpAgents } from '../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 // `bots.agentChoices`: the agents this host's New bot offers and the one it picks first, and those its
 // + menu offers for a new chat, for a client that can't read this host's agent menu itself (a phone, a
@@ -127,17 +128,18 @@ export async function hostBotAgentChoices(
     includeChatOnlyInstalled: true,
     hostPlatform: process.platform
   })
-  const customAgents = normalizeCustomAcpAgents(settings.customAcpAgents).flatMap(
-    ({ id: agent, disabled }) => {
-      const availability = roster?.get(agent)
-      return disabled ||
-        !availability ||
-        availability.state === 'refused' ||
-        availability.chatProgram === 'missing'
-        ? []
-        : [{ agent }]
-    }
-  )
+  const customAgents = [
+    ...normalizeCustomAcpAgents(settings.customAcpAgents),
+    ...pluginAcpAgents()
+  ].flatMap(({ id: agent, disabled }) => {
+    const availability = roster?.get(agent)
+    return disabled ||
+      !availability ||
+      availability.state === 'refused' ||
+      availability.chatProgram === 'missing'
+      ? []
+      : [{ agent }]
+  })
   const model = { customAgents, state: 'settled' as const, rows, detection: { detectedIds } }
   const agents = botAgentChoices(model)
   return {

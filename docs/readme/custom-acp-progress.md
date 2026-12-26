@@ -42,9 +42,35 @@ orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$S
 - Up to four running leases, one per session, and 100 waiting tasks per database. Use pause on queued work, resume when ready. No automatic retry. Expiry after 30 minutes is checked on status or new claims. Cancel revokes the lease. Already admitted provider work may continue. Use a new task after failure.
 - Linux checks cover cross-connection replay, restart, mixed custom and built-in database bindings, queue, expiry and cancellation. The CLI script calls the RPC handler in process with a simulated chat host and real SQLite worker. An executable stdio adapter checks role metadata, cwd and task text. Missing role capability must fail before session open. A successful task survives database and worker restart, repeated start and removal. Only independent acceptance releases the simulated Codex dependent. The coordinator must be a local owner bound to a nonlegacy Run. Full RPC transport, live mixed Bot execution, scheduling, Pi-001 and Electron remain unverified. Custom scheduled automation stays disabled.
 
-## V4 pending
+### V3 verification
 
-The plugin host currently grants agent launch and history access separately. Neither authorizes registering executables. Require installation-bound ownership, explicit command approval and revocation before publishing a plugin method.
+The first preflight passed 32 of 33 checks. Its blocking SQLite check caught synchronous supervision writes. Moved them to a dedicated worker with an existing-file connection and repeated coordinator generation checks. The focused blocking ratchets and changed-code quality now pass without baseline increases. Node and CLI type checks, both supervision scripts, the multi-turn adapter and Bot configuration scripts passed. Nine focused tests passed in four files. The original 33 checks were not repeated as a group. Desktop packaging and remote deployment remain unverified.
+
+## V4 development plugin API (base f48f39bb)
+
+Run `pnpm exec tsx config/scripts/custom-acp/plugins.mjs` from the checkout. This uses Orca's worker API, host call gate, service approval scope, registry and a local stdio process. The audit sink, confirmation response and plugin discovery are simulated. The desktop dialog and packaged plugin host are unverified.
+
+A development worker with approved `agent:launch` can check `orca.host.has('acp.register')`. A visible owner confirmation showing the complete argument vector is also required for register, update, enable and probe. Cancel is the dialog default. An unavailable confirmation service cannot grant access. No panel, editor, installed release plugin, environment injection, arbitrary agent ID or full-access request is supported. Keep secrets out of arguments.
+
+```js
+const definition = {
+  key: 'archivist',
+  name: 'Archivist',
+  command: '/absolute/path/to/trusted-adapter',
+  args: [],
+  permission: 'ask'
+}
+if (orca.host.has('acp.register')) {
+  const entries = await orca.host.call('acp.list', {})
+  if (!entries.some((entry) => entry.key === definition.key)) {
+    await orca.host.call('acp.register', definition)
+  }
+}
+```
+
+- `acp.update` takes the full definition. `acp.probe`, `acp.enable`, `acp.disable` and `acp.unregister` take `{ key }`. Probe reports protocol version and role, load and resume support. It opens no conversation.
+- The host derives the ID from the authenticated plugin key, development root and local key. The fixture must reject cross-owner changes, a conflicting saved ACP agent, missing capability, uninstall during consent, and an unapproved command change. Unregistering or losing consent withdraws the command and leaves Bot and chat records alone.
+- Registration is in memory. After restart or removal, the worker must register again with fresh approval. The same installation and key recover the same ID. No background permission restoration or V5 rollout.
 
 ## V1 and V2 pre-push evidence
 
@@ -55,6 +81,6 @@ The plugin host currently grants agent launch and history access separately. Nei
 
 The old cloud run's 18 unidentified test files have not been individually reconciled. No full suite, real QR login, real Pi-001 or Electron validation.
 
-### V3 verification
+### V4 verification
 
-The first preflight passed 32 of 33 checks. Its blocking SQLite check caught synchronous supervision writes. Moved them to a dedicated worker with an existing-file connection and repeated coordinator generation checks. The focused blocking ratchets and changed-code quality now pass without baseline increases. Node and CLI type checks, both supervision scripts, the multi-turn adapter and Bot configuration scripts passed. Nine focused tests passed in four files. The original 33 checks were not repeated as a group. Desktop packaging and remote deployment remain unverified.
+The development plugin script passed, including uninstall during approval and renewed approval after registration changes. The multi-turn fixture, Bot CLI script, supervision entry script and Node, Web and CLI type checks passed. Of ten selected regression files, eight passed. Electron's binary download failed in plugin-service-refresh.test.ts and plugin-agent-launch.test.ts. The focused recheck after deferring provider imports hit the same installation failure. Stopped those checks per AGENTS.md. No GUI, live Pi-001 or actual desktop consent result is claimed.

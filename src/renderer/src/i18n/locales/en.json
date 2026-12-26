@@ -35659,7 +35659,10 @@
         "timezone": "timezone",
         "enabled": "enabled"
       },
-      "fieldListSeparator": ", "
+      "fieldListSeparator": ", ",
+      "acpLaunch": "Allow {{owner}} to run a local ACP program?",
+      "acpDetail": "{{action}} “{{name}}”. This program runs with your account permissions and can access local files. Registration allows future chat launches until disabled or Orca exits. Only approve trusted commands.\n\n{{argv}}",
+      "acpAllow": "Allow program"
     },
     "catalog": {
       "managedByTeam": "Managed by your team",

@@ -1,3 +1,4 @@
+import { PLUGIN_ACP_HANDLERS } from './plugin-host-acp-bindings'
 import { z } from 'zod'
 import {
   isPluginHostMethodName,
@@ -275,6 +276,7 @@ const HANDLERS: Record<PluginHostMethodName, BoundPluginHostMethod> = {
   ...PLUGIN_STATUS_BAR_HANDLERS,
   ...PLUGIN_WORKSPACE_ACTION_HANDLERS,
   ...PLUGIN_PROJECT_VISIBILITY_HANDLERS,
+  ...PLUGIN_ACP_HANDLERS,
   ...PLUGIN_TERMINAL_ACTION_HANDLERS,
   ...PLUGIN_WORKSPACE_CREATE_HANDLERS,
   ...PLUGIN_AUTOMATION_HANDLERS,

@@ -16,6 +16,7 @@ export type PluginConfirmationAutomation = {
 
 /** What a plugin asks the person to allow; Orca writes the question, so a plugin cannot word it. */
 export type PluginConfirmationSubject =
+  | { kind: 'acp.launch'; owner: string; action: string; name: string; argv: string }
   | {
       kind: 'automation.update'
       automation: PluginConfirmationAutomation

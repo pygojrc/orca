@@ -92,11 +92,13 @@ export function createPluginHostCallScope(
     log,
     panel: caller?.panel,
     pluginName: admitted.manifest.name,
+    developmentRoot: admitted.isDev ? admitted.rootDir : undefined,
     assertActive() {
       // A refresh in flight is not a revocation; disable, consent, kill list and removal are.
       const current = findApprovedPlugin(admitted.pluginKey, true)
       if (
         !current ||
+        current.isDev !== admitted.isDev ||
         current.rootDir !== admitted.rootDir ||
         JSON.stringify(current.manifest) !== manifestRevision
       ) {
@@ -107,6 +109,7 @@ export function createPluginHostCallScope(
 }
 
 export function resolvePluginServiceHostCallPolicy(input: {
+  acp?: PluginHostCallScope['acp']
   pluginKey: string
   caller: PluginHostCaller | undefined
   findApprovedPlugin: FindApprovedPlugin
@@ -143,12 +146,15 @@ export function resolvePluginServiceHostCallPolicy(input: {
         : null,
     audit: input.audit,
     scope: plugin
-      ? createPluginHostCallScope(
-          plugin,
-          input.findApprovedPlugin,
-          input.caller,
-          input.log?.(plugin.pluginKey)
-        )
+      ? {
+          acp: input.acp,
+          ...createPluginHostCallScope(
+            plugin,
+            input.findApprovedPlugin,
+            input.caller,
+            input.log?.(plugin.pluginKey)
+          )
+        }
       : undefined
   }
 }

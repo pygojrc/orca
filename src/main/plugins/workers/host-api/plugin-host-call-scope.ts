@@ -1,3 +1,4 @@
+import type { PluginAcpLifetime } from '../../contributions/plugin-acp-lifetime'
 import type { PluginErrorCode } from '../../../../shared/plugins/frames/plugin-protocol'
 import type { PluginPanelCaller } from '../../../../shared/plugins/workers/plugin-panel-bridge-protocol'
 import type { PluginLinkClick } from '../../../../shared/plugins/view/plugin-view-protocol'
@@ -13,6 +14,8 @@ export type PluginHostCallScope = {
   callerWebContentsId?: number
   /** The plugin's display name, for prompts Orca shows on its behalf. */
   pluginName?: string
+  acp?: PluginAcpLifetime
+  developmentRoot?: string
   /** The open panel or editor that made the call; absent for workers. */
   panel?: PluginPanelCaller
   /** Modifier keys of the Link or Markdown link click that made the call, if one did. */

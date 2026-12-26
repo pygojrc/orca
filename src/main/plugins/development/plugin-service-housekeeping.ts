@@ -1,3 +1,4 @@
+import { PluginAcpLifetime } from '../contributions/plugin-acp-lifetime'
 import { resolve } from 'node:path'
 import { PLUGIN_WORKER_REAP_INTERVAL_MS } from '../../../shared/plugins/workers/plugin-host-protocol'
 import { PluginDevWatcher } from './plugin-dev-watcher'
@@ -10,6 +11,7 @@ type DevRootWatch = {
 }
 
 export class PluginServiceHousekeeping {
+  readonly acp = new PluginAcpLifetime()
   private readonly devWatchers = new Map<string, DevRootWatch>()
   private reapTimer: ReturnType<typeof setInterval> | null = null
   private retryRefresh: (() => void) | null = null
@@ -53,6 +55,7 @@ export class PluginServiceHousekeeping {
   }
 
   dispose(): void {
+    this.acp.dispose()
     this.stop()
   }
 
