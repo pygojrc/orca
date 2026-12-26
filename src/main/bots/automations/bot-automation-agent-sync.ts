@@ -1,3 +1,7 @@
+import {
+  isCustomAcpAgentId,
+  type CustomAcpAgentId
+} from '../../../shared/agent-launch/custom-acp/custom-acp-agent'
 // A bot automation's agentId is the agent its runs start on, so every reader can show and filter by
 // it; a bot switching agents moves the automations that follow it.
 import type { Automation } from '../../../shared/automations/automation-definition'
@@ -9,11 +13,15 @@ import {
 
 type BotAutomationAgent = Pick<Automation, 'id' | 'agentId' | 'bot'>
 
-function runAgent(automation: BotAutomationAgent, bots: readonly Bot[]): Bot['agent'] | null {
+function runAgent(
+  automation: BotAutomationAgent,
+  bots: readonly Bot[]
+): Exclude<Bot['agent'], CustomAcpAgentId> | null {
   // A row a damaged store left empty has no bot to follow.
   const target = automation?.bot
   const bot = target && bots.find((entry) => entry.id === target.botId)
-  return target && bot ? botAutomationSetup(target, bot).agent : null
+  const agent = target && bot ? botAutomationSetup(target, bot).agent : null
+  return isCustomAcpAgentId(agent) ? null : agent
 }
 
 /** A stored setup this Orca can't run (an agent since held back) is dropped, so the automation
@@ -55,7 +63,7 @@ export function withBotAutomationAgents<A extends BotAutomationAgent>(
 }
 
 export type BotAutomationSync = {
-  entries: readonly { id: string; updates: { agentId: Bot['agent'] } }[]
+  entries: readonly { id: string; updates: { agentId: Exclude<Bot['agent'], CustomAcpAgentId> } }[]
   results: Promise<readonly { id: string; error?: unknown }[] | void>
 }
 
@@ -65,7 +73,8 @@ export async function syncBotAutomationAgents(
   bot: Bot,
   updateMany: (entries: BotAutomationSync['entries']) => BotAutomationSync['results']
 ): Promise<void> {
-  const entries: { id: string; updates: { agentId: Bot['agent'] } }[] = []
+  const entries: { id: string; updates: { agentId: Exclude<Bot['agent'], CustomAcpAgentId> } }[] =
+    []
   for (const automation of automations) {
     if (automation.bot?.botId !== bot.id) {
       continue

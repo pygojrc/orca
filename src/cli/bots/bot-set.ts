@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../shared/agent-launch/custom-acp/custom-acp-agent'
 import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent, type Bot } from '../../shared/bot-types'
 import { readInjectedBotToken } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { BotSetupEditSchema, type BotSetupEdit } from '../../shared/rpc-contract/bots-params'
@@ -68,6 +69,9 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, ({ bot: updated }) => {
       const model = updated.launch?.model ?? 'the default model'
       const effort = updated.launch?.options?.effort
+      if (isCustomAcpAgentId(updated.agent)) {
+        return `Updated ${updated.name}'s future chats to ${updated.agent} with ${model}${effort ? ` (effort ${effort})` : ''}. The adapter must advertise _meta.orca.systemPrompt.append. Scheduled automations are unavailable for this agent.`
+      }
       return `Updated ${updated.name}'s default for future chats and automations to ${updated.agent} with ${model}${effort ? ` (effort ${effort})` : ''}. On hosts that sync bot settings to open chats, chats using its defaults switch on their next turn.`
     })
   }

@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readAgentPickerLaunchSupport } from '@/components/agent/agent-launch-picker-host-reads'
 import { botHostTarget } from '@/lib/bot-hosts'
@@ -43,7 +44,7 @@ export function useBotSettingsModel(
       readModelMenuCatalog({ target, agent, worktree }, true, controller.signal).catch(
         () => undefined
       ),
-      readAgentPickerLaunchSupport(target, worktree, agent)
+      isCustomAcpAgentId(agent) ? undefined : readAgentPickerLaunchSupport(target, worktree, agent)
     ])
       .then(([catalog, seed]) => {
         if (!controller.signal.aborted && context === modelMenuRequestContext(target)) {

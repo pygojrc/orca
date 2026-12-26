@@ -6,7 +6,6 @@ import type {
   AutomationUpdateInput
 } from '../../../../shared/automations/automation-definition'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import { botAutomationSetup } from '../../../../shared/bots/settings/bot-agent-setup'
 import { withPatchPlaceRefs } from '../../../automations/bot-automation-place-refs'
 import {
   assertCloudTakesTriggers,
@@ -86,7 +85,7 @@ export async function patchBotAutomationUpdate(
     ? current.agentId
     : patch.bot
       ? botAutomationAgent(patch.bot, bot)
-      : botAutomationSetup(current.bot, bot).agent
+      : botAutomationAgent(current.bot, bot)
   assertNoBotOwnedSettings(updates, agent)
   patch.bot &&= await withCheckedBotChat(
     withSavedHome(patch.bot, current.bot),

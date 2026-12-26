@@ -30805,6 +30805,7 @@
       "listSkippedTitle": "由于分支的 orca.yaml 设置命令已更改，上次运行跳过了设置。请从操作菜单中审查"
     },
     "botTarget": {
+      "customAcpUnavailable": "自定义 ACP 机器人暂不支持定时自动化。",
       "chat": "{{name}} 的聊天",
       "runsIn": "运行位置",
       "runsInNew": "每次新建对话",

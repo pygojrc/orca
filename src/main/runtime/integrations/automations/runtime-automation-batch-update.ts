@@ -1,5 +1,4 @@
 import type { AutomationUpdateInput } from '../../../../shared/automations/automation-definition'
-import { botAutomationSetup } from '../../../../shared/bots/settings/bot-agent-setup'
 import { assertHostBotsEnabled } from '../../../bots/access/bot-team-policy'
 import type {
   AutomationBatchUpdate,
@@ -104,14 +103,14 @@ export async function updateRuntimeAutomations(
       }
       if (current.bot) {
         const bot = botsById?.get(current.bot.botId)
-        const agent = !bot ? current.agentId : botAutomationSetup(current.bot, bot).agent
         try {
+          const agent = !bot ? current.agentId : botAutomationAgent(current.bot, bot)
           assertNoBotOwnedSettings(updates, agent)
+          patch.agentId = agent
         } catch (error) {
           slots.push({ kind: 'error', result: { id, error } })
           continue
         }
-        patch.agentId = agent
         if (bot) {
           patch.workspaceId = botAutomationTarget(bot).workspaceId
         }

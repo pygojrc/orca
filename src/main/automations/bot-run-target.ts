@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../shared/agent-launch/custom-acp/custom-acp-agent'
 import type { AutomationBotTarget } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
@@ -52,6 +53,9 @@ export function resolveBotAutomationRunTarget(
     return { ok: false, ...automationRunFailure('botFolderMissing') }
   }
   const setup = botAutomationSetup(target, bot)
+  if (isCustomAcpAgentId(setup.agent)) {
+    return { ok: false, error: 'Custom ACP bots cannot run scheduled automations yet.' }
+  }
   return {
     ok: true,
     cwd: folder.folderPath,

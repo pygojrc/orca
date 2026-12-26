@@ -16,6 +16,14 @@ Save, then select Pi-001 in the workspace **+** menu. Refresh in the edit form r
 
 Up to 32 entries share the host's settings. Each entry has a stable ID across renames. Editing a command affects subsequent launches. Disabling hides the agent from new chat menus while existing sessions can continue. Removing an entry unregisters it. Recreating it with the same display name generates a new ID, so disable instead of removing if you need to reopen earlier chats. Resume depends on the agent's ACP capabilities.
 
-Only run trusted executables. Ask controls permission requests the agent sends to Orca. It cannot isolate a local process or prevent actions it takes without asking. These entries are chat-only. They do not register terminal commands or Bot providers.
+Only run trusted executables. Ask controls permission requests the agent sends to Orca. It cannot isolate a local process or prevent actions it takes without asking. These entries are chat-only. They do not register terminal commands.
+
+## Bots
+
+Pick an enabled adapter by name in New Bot. Each bot keeps its own folder, SOUL.md, memory and saved model/options. Configure separate adapter entries for different executable arguments or environment profiles. The adapter runs in the bot home. Use the saved agent ID with the CLI, for example `orca bot set --bot Archivist --agent custom-acp-one --model model-b --effort high`. Substitute an ID registered on the bot host and choices that its catalog offers.
+
+The adapter must advertise `agentCapabilities._meta.orca.systemPrompt.append: true` in initialize. Orca supplies the role in `session/new` under `_meta.orca.systemPrompt.append`. Missing support stops startup before session creation. A resumed adapter must preserve the original role. Orca checks the capability again and avoids appending the same instructions twice. Disable or removal preserves saved bot IDs and history. Restore the original registration ID to reopen old chats. Scheduled automations targeting custom agents are unavailable.
+
+The extension and picker design follow [the upstream proposal #58166](https://github.com/stablyai/orca/pull/58166) with mandatory role negotiation.
 
 Adapted from [sundy-li's Orca contribution #49643](https://github.com/stablyai/orca/pull/49643) at commit 377e6164637a9288d38463d8542b531d70d114b3 under the repository's MIT license.

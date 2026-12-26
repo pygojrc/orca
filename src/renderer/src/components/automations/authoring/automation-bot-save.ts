@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 import type {
   Automation,
   AutomationBotTarget,
@@ -132,13 +133,25 @@ export async function saveBotAutomation(
     local.setEditorNotice(botHostUnavailableNotice(botHost))
     return
   }
+  const agentId = isBotAgent(draft.agentId)
+    ? botAutomationSetup(bot, { agent: draft.agentId }).agent
+    : draft.agentId
+  if (isCustomAcpAgentId(agentId)) {
+    local.setEditorNotice({
+      message: translate(
+        'automations.botTarget.customAcpUnavailable',
+        'Custom ACP bots cannot run scheduled automations yet.'
+      ),
+      severity: 'owner',
+      recovery: null
+    })
+    return
+  }
   const input: AutomationCreateInput = {
     name: draft.name,
     prompt: draft.prompt,
     // The host records the agent runs start on; the draft holds the bot's.
-    agentId: isBotAgent(draft.agentId)
-      ? botAutomationSetup(bot, { agent: draft.agentId }).agent
-      : draft.agentId,
+    agentId,
     bot,
     projectId: '',
     workspaceMode: 'existing',

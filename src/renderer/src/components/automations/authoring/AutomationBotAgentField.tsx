@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 // A bot automation's agent: the bot's, or its own agent and model for runs in a new conversation.
 import { BotAgentLaunchPicker } from '@/components/bots/chats/BotAgentLaunchPicker'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
@@ -37,7 +38,7 @@ export function AutomationBotAgentField({
     >
       <BotAgentLaunchPicker
         model={menu.model}
-        choices={menu.choices}
+        choices={menu.choices.filter((agent) => !isCustomAcpAgentId(agent))}
         value={{ agent: setup.agent, ...(setup.launch ? { launch: setup.launch } : {}) }}
         worktreeId={folderWorkspaceKey(bot.folderWorkspaceId)}
         withPermission={false}

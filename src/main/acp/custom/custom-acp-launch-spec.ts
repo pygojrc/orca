@@ -1,3 +1,5 @@
+import { isPlainRecord } from '../../../shared/validation/plain-record'
+import type { InitializeResponse } from '../generated/acp-protocol.generated'
 import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import type { AcpAccountBinding } from '../launch/acp-account-binding'
 import { directoryAccountBinding } from '../launch/acp-account-binding'
@@ -18,6 +20,13 @@ const CUSTOM_ACP_SESSION_HISTORY: StructuredAgentSessionHistory = {
   parseResumeArgs: () => null
 }
 
+export function acceptsCustomAcpRole({ agentCapabilities }: InitializeResponse): boolean {
+  const orca = agentCapabilities?._meta?.orca
+  return (
+    isPlainRecord(orca) && isPlainRecord(orca.systemPrompt) && orca.systemPrompt.append === true
+  )
+}
+
 export function customAcpLaunchSpec(agent: CustomAcpAgent): AcpLaunchSpec {
   const args = [...agent.args]
   return {
@@ -28,6 +37,13 @@ export function customAcpLaunchSpec(agent: CustomAcpAgent): AcpLaunchSpec {
     args: () => [...args],
     env: { ...agent.env },
     dialect: {},
+    instructions: {
+      eachStart: false,
+      launch: async ({ text }) => ({
+        sessionMeta: { orca: { systemPrompt: { append: text } } },
+        takesSessionMeta: acceptsCustomAcpRole
+      })
+    },
     loginCommand: [],
     account: CUSTOM_ACP_ACCOUNT,
     installDirectories: () => [],

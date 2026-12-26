@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import { NATIVE_CHAT_AGENTS } from '../../shared/agent-launch/permissions/agent-chat-permission-support'
+import { BotAgentSchema } from '../../shared/bots/bot-agents'
 import {
   CONNECTOR_SOURCES,
   SLACK_MIRROR_BLOCKS,
@@ -25,11 +25,11 @@ const ExternalConversationLinkSchema = lazyZodSchema(() =>
       .catch(undefined),
     slackPlaceChecked: z.literal(true).optional().catch(undefined),
     sessionId: z.string().min(1),
-    agent: z.enum(NATIVE_CHAT_AGENTS),
+    agent: BotAgentSchema,
     agentSwitchFence: z.number().int().nonnegative().optional().catch(undefined),
     pendingAgentSwitch: z
       .object({
-        agent: z.enum(NATIVE_CHAT_AGENTS),
+        agent: BotAgentSchema,
         baseFence: z.number().int().nonnegative().optional()
       })
       .optional()

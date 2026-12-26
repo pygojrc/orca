@@ -30962,6 +30962,7 @@
     },
     "once": "Once",
     "botTarget": {
+      "customAcpUnavailable": "Custom ACP bots cannot run scheduled automations yet.",
       "chat": "{{name}}'s Chat",
       "runsIn": "Runs in",
       "runsInNew": "A new conversation each time",

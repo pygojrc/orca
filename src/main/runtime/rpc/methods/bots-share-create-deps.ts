@@ -1,3 +1,4 @@
+import { botAutomationAgent } from '../../integrations/automations/runtime-automation-target'
 // What making a bot from a shared link or a built-in template uses of the runtime: its bots, the review
 // the owner opened, and the normal automation create for each schedule, turned off.
 import { botsRootFolder, localBotHomeFilesystem } from '../../../bots/workspaces/bot-home'
@@ -18,7 +19,7 @@ export function botShareCreateDeps(
         {
           name: schedule.name,
           prompt: schedule.prompt,
-          agentId: bot.agent,
+          agentId: botAutomationAgent(undefined, bot),
           bot: { botId: bot.id, runsIn: 'new', resultsTo: 'chat' },
           rrule: schedule.rrule,
           dtstart: Date.now(),

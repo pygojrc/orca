@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { ensureCliAppEnvironment } from '../../../src/cli/runtime/profile/cli-app-environment'
 import { createAcpAgentConnection } from '../../../src/main/acp/process/acp-agent-connection'
 import { redactString } from '../../../src/shared/observability/redactor'
-import { isPlainRecord } from '../../../src/shared/validation/plain-record'
+import { acceptsCustomAcpRole } from '../../../src/main/acp/custom/custom-acp-launch-spec'
 ensureCliAppEnvironment(resolve('package.json'))
 
 const [command, ...args] = process.argv.slice(2)
@@ -15,16 +15,15 @@ const connection = createAcpAgentConnection(
 )
 try {
   await connection.spawned
-  const { protocolVersion, agentInfo, agentCapabilities: caps } = await connection.initialize()
-  const orca = caps?._meta?.orca
+  const initialized = await connection.initialize()
+  const { protocolVersion, agentInfo, agentCapabilities: caps } = initialized
   console.log(
     JSON.stringify({
       protocolVersion,
       version: agentInfo?.version,
       load: caps?.loadSession === true,
       resume: !!caps?.sessionCapabilities?.resume,
-      role:
-        isPlainRecord(orca) && isPlainRecord(orca.systemPrompt) && orca.systemPrompt.append === true
+      role: acceptsCustomAcpRole(initialized)
     })
   )
 } catch (error) {

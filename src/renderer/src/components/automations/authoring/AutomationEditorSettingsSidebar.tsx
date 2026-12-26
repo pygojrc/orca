@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 import type { AutomationAuthorityRef } from '../../../../../shared/automations/ownership/automation-owner-ref'
 import { AutomationAgentLaunchPicker } from './AutomationAgentLaunchPicker'
 import type { ProspectiveWorkspace } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
@@ -103,9 +104,10 @@ export function AutomationEditorSettingsSidebar({
   const threadReplies = useBotThreadReplies(targetBot?.hostId ?? null)
   const selectBot = (ref: BotRef): void => {
     const bot = bots.find((entry) => isSameBot(entry, ref))
-    if (!bot || (targetBot && isSameBot(bot, targetBot))) {
+    if (!bot || isCustomAcpAgentId(bot.agent) || (targetBot && isSameBot(bot, targetBot))) {
       return
     }
+    const agentId = bot.agent
     onDraftChange((current) => ({
       ...current,
       botHostId: bot.hostId,
@@ -116,7 +118,7 @@ export function AutomationEditorSettingsSidebar({
         ...(current.bot?.letBotReact ? { letBotReact: true } : {})
       },
       // The bot brings its own agent, folder and session.
-      agentId: bot.agent,
+      agentId,
       extraAgentArgs: '',
       projectId: '',
       workspaceMode: 'existing',
@@ -125,7 +127,8 @@ export function AutomationEditorSettingsSidebar({
     }))
   }
   // A saved automation cannot move between a bot and a project, so an edit offers only its own kind.
-  const offeredBots = isEditing && !botTarget ? [] : bots
+  const offeredBots =
+    isEditing && !botTarget ? [] : bots.filter((bot) => !isCustomAcpAgentId(bot.agent))
   const targetPicker = (
     <Field
       className="mb-4"

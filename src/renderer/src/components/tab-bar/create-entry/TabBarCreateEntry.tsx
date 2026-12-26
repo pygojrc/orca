@@ -1,3 +1,4 @@
+import { isCustomAcpAgentId } from '../../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
 import { recomputeOn } from '@/lib/recompute-on'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -248,7 +249,9 @@ function TabBarCreateEntrySession({
       }
       const accepted = onLaunchAgentOption
         ? onLaunchAgentOption(selectedOption.option)
-        : onLaunchAgent?.(selectedOption.option.agent)
+        : isCustomAcpAgentId(selectedOption.option.agent)
+          ? false
+          : onLaunchAgent?.(selectedOption.option.agent)
       if (accepted !== false) {
         onDidOpenEntry?.()
       }

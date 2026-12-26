@@ -8,7 +8,7 @@ import type {
   ExternalConversationBot,
   ExternalConversationLink
 } from '../../shared/connectors/external-conversation-link'
-import { isNativeChatAgent } from '../../shared/agent-launch/permissions/agent-chat-permission-support'
+import { isBotAgent } from '../../shared/bot-types'
 import type { StructuredAgentSessionTargetSelection } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { linkedChat, type LinkableChat } from './external-conversation-chat-delivery'
 import { findLink, type ExternalConversationLinkStore } from './external-conversation-links'
@@ -113,7 +113,7 @@ export async function botChatFor(
                   record.stagedTargetSelection === undefined
                     ? target
                     : null
-                if (picked && isNativeChatAgent(picked.agent)) {
+                if (picked && isBotAgent(picked.agent)) {
                   const baseFence = record.providerSwitchedAtFence
                   writeLinkFact(
                     store,

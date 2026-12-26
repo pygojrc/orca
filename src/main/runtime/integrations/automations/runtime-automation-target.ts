@@ -1,3 +1,7 @@
+import {
+  isCustomAcpAgentId,
+  type CustomAcpAgentId
+} from '../../../../shared/agent-launch/custom-acp/custom-acp-agent'
 import type {
   Automation,
   AutomationBotTarget,
@@ -171,11 +175,15 @@ type BotOwnedSettings = {
 export function botAutomationAgent(
   target: AutomationBotTarget | undefined,
   bot: Pick<Bot, 'agent' | 'launch'>
-): Bot['agent'] {
+): Exclude<Bot['agent'], CustomAcpAgentId> {
   if (target?.agentSetup && target.runsIn !== 'new') {
     throw new Error(chatRunAgentSetupRefusal())
   }
-  return target ? botAutomationSetup(target, bot).agent : bot.agent
+  const agent = target ? botAutomationSetup(target, bot).agent : bot.agent
+  if (isCustomAcpAgentId(agent)) {
+    throw new Error('Custom ACP bots cannot run scheduled automations yet.')
+  }
+  return agent
 }
 
 /** The bot supplies the agent, session and place to run, so these would be saved but never used. */

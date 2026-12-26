@@ -1,4 +1,5 @@
-import { BOT_AGENTS, type Bot, type BotAgent } from '../../../shared/bot-types'
+import { assertAgentRunnable } from './bot-agent-runnable'
+import type { Bot, BotAgent } from '../../../shared/bot-types'
 import * as bo from '../../telemetry/bot-outcomes'
 import {
   mergeBotAgentSetup,
@@ -19,10 +20,7 @@ import { getAgentSessionOptionLaunchCatalog } from '../../../shared/agent-sessio
 import { piModelOptionIdRefusal } from '../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
 import { readAgentSessionUnavailable } from '../../../shared/agent-session/failures/agent-session-availability'
 import { acpLaunchSpecFor } from '../../acp/launch/acp-launch-registry'
-import {
-  hostBotAgentChoices,
-  type HostBotAgentChoices
-} from '../../runtime/rpc/methods/bots-agent-choices'
+import { hostBotAgentChoices } from '../../runtime/rpc/methods/bots-agent-choices'
 import { InvalidArgumentError } from '../../runtime/rpc/core'
 import {
   isAgentRpcCaller,
@@ -51,37 +49,6 @@ function isModelDiscoveryUnavailable(agent: string): boolean {
   const { hostBackend: hb } = spec
   return [spec, ...(hb ? [hb.spec, ...(hb.otherSpecs ?? [])] : [])].every(
     (entry) => entry.modelDiscovery.kind === 'unavailable'
-  )
-}
-
-const UNAVAILABLE_REASONS: Readonly<Record<string, string>> = {
-  off: 'is turned off in Agent settings on this host',
-  'not-installed': 'is not installed on this host',
-  'too-old': 'CLI on this host is too old for bot chats',
-  windows: 'is not supported for bot chats on Windows',
-  'check-failed': 'availability could not be verified on this host'
-}
-
-function assertAgentRunnable(
-  agent: BotAgent,
-  choices: HostBotAgentChoices,
-  allowInstallFirst: boolean
-): void {
-  const canUse = (id: BotAgent) =>
-    choices.unavailable[id] === undefined ||
-    (allowInstallFirst &&
-      choices.unavailable[id] === 'not-installed' &&
-      choices.agents.includes(id))
-  if (canUse(agent)) {
-    return
-  }
-  const reason = choices.unavailable[agent]
-  const runnable = BOT_AGENTS.filter(canUse)
-  const note = runnable.length
-    ? `Available agents on this host: ${runnable.join(', ')}.`
-    : 'No runnable bot agents are currently available on this host.'
-  invalid(
-    `Bot agent "${agent}" ${UNAVAILABLE_REASONS[reason ?? ''] ?? 'cannot run bot chats on this host'}. ${note}`
   )
 }
 

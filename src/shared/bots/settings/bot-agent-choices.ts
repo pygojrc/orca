@@ -1,3 +1,8 @@
+import {
+  type CustomAcpAgentId,
+  terminalChatAgent,
+  isCustomAcpAgentId
+} from '../../agent-launch/custom-acp/custom-acp-agent'
 // Which agents a bot can run on a host, and whether each can start; the desktop's New bot and the
 // host's own answer to a phone read it the same way.
 import {
@@ -21,6 +26,7 @@ export type BotAgentMenuModel =
   | {
       state: 'settled'
       rows: readonly NewTabAgentMenuRow[]
+      customAgents?: readonly { agent: CustomAcpAgentId; missing?: boolean }[]
       detection: { detectedIds: readonly string[] | null }
     }
 
@@ -87,9 +93,13 @@ function chatAgentsIn(
   rows: readonly NewTabAgentMenuRow[],
   model: Extract<BotAgentMenuModel, { state: 'settled' }>
 ): BotNewChatAgent[] {
-  return BOT_AGENTS.filter((agent) => rows.some((row) => row.agent === agent))
+  const builtins = BOT_AGENTS.filter((agent) => rows.some((row) => row.agent === agent))
     .map((agent) => botAgentOnHost(agent, model))
     .filter((entry) => entry.unavailable !== 'not-installed')
+  return [
+    ...builtins,
+    ...(model.customAgents ?? []).filter((row) => !row.missing).map(({ agent }) => ({ agent }))
+  ]
 }
 
 function ownAgentFirst<Reason, Agent extends string>(
@@ -125,7 +135,10 @@ export function botNewChatAgents(
   const rows = botChatRows(model.rows)
   // A CLI too old for chat counts as ready to the listing, but starts no side chat.
   const anyStarts = rows.some(agentMenuRowSupportsChat)
-  const listed = search || !anyStarts ? rows : listAgentMenuRows(rows, '', bot.agent)
+  const listed =
+    search || !anyStarts
+      ? rows
+      : listAgentMenuRows(rows, '', terminalChatAgent(bot.agent) ?? undefined)
   const enabled = ownAgentFirst(bot.agent, chatAgentsIn(listed, model))
   return listsOwnOrStartable(bot.agent, enabled)
     ? enabled
@@ -205,7 +218,7 @@ export function botAgentChoices(
   if (model.state === 'loading') {
     return current ? [current] : []
   }
-  return BOT_AGENTS.filter(
+  const choices: BotAgent[] = BOT_AGENTS.filter(
     (agent) =>
       agent === current ||
       model.rows.some(
@@ -215,6 +228,15 @@ export function botAgentChoices(
           (!installedOnly || agentMenuRowReady(row))
       )
   )
+  for (const row of model.customAgents ?? []) {
+    if (!row.missing) {
+      choices.push(row.agent)
+    }
+  }
+  if (current && isCustomAcpAgentId(current) && !choices.includes(current)) {
+    choices.push(current)
+  }
+  return choices
 }
 
 /** A new bot's agent among those a bot can start here as it is now, not by installing them first: the
@@ -235,7 +257,8 @@ export function newBotAgent(
 ): BotAgent | undefined {
   return (
     choices.find((agent) => agent === defaultAgent) ??
-    BOT_NEW_AGENT_PRIORITY.find((agent) => choices.includes(agent))
+    BOT_NEW_AGENT_PRIORITY.find((agent) => choices.includes(agent)) ??
+    choices.find(isCustomAcpAgentId)
   )
 }
 

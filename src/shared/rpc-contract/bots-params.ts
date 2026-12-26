@@ -1,8 +1,8 @@
+import { BotAgentSchema } from '../bots/bot-agents'
 import { botTidyUp, patchTidyUp } from '../bots/soul-memory/bot-tidy-up'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
-  BOT_AGENTS,
   botMemberSource,
   botSlackApps,
   withoutBotMember,
@@ -162,7 +162,7 @@ export const BotRoster = lazyZodSchema(() =>
  *  the host was away open the same one; the owner's starts ignore it. */
 export const BotSessionStart = lazyZodSchema(() =>
   BotChat.extend({
-    agent: z.enum(BOT_AGENTS).optional(),
+    agent: BotAgentSchema.optional(),
     newChatId: z.string().min(1).max(128).optional()
   })
 )

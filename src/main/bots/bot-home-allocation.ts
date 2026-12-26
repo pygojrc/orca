@@ -1,3 +1,7 @@
+import {
+  isCustomAcpAgentId,
+  type CustomAcpAgentId
+} from '../../shared/agent-launch/custom-acp/custom-acp-agent'
 import type { Bot } from '../../shared/bot-types'
 import { proposalSoul } from '../../shared/bots/create/bot-proposal'
 import { botTemplate } from '../../shared/bots/create/bot-templates'
@@ -37,7 +41,7 @@ export type BotsHomeCreateInput = {
   folderPath: string
   agentLaunchMode: 'structured'
   /** Absent for a shared agent's home: its owner's computer runs it, on an agent not known here. */
-  createdWithAgent?: Bot['agent']
+  createdWithAgent?: Exclude<Bot['agent'], CustomAcpAgentId>
 }
 
 export function botsHomeCreateInput(
@@ -50,7 +54,7 @@ export function botsHomeCreateInput(
     name: home.name,
     folderPath: home.folderPath,
     agentLaunchMode: 'structured',
-    ...(home.agent ? { createdWithAgent: home.agent } : {})
+    ...(home.agent && !isCustomAcpAgentId(home.agent) ? { createdWithAgent: home.agent } : {})
   }
 }
 

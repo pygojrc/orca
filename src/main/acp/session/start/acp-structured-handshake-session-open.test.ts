@@ -1,3 +1,6 @@
+import { buildBotPreamble } from '../../../bots/turns/bot-preamble'
+import { customAcpLaunchSpec } from '../../custom/custom-acp-launch-spec'
+import { acpLaunchInstructions } from '../../launch/acp-instructions'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -33,8 +36,9 @@ afterEach(async () => {
   await Promise.all(folders.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
-async function openAntigravityChat(
+async function openScriptedChat(
   input: {
+    custom?: { agent: AcpScriptedAgent; supportsRole: boolean; text: string }
     poisoned?: boolean
     durablePoisoned?: boolean
     returnOldId?: boolean
@@ -46,8 +50,16 @@ async function openAntigravityChat(
     botScopedMcp?: true
   } = {}
 ) {
-  const spec = ANTIGRAVITY_LAUNCH_SPEC
-  const agent = new AcpScriptedAgent()
+  const spec = input.custom
+    ? customAcpLaunchSpec({
+        id: 'custom-acp-one',
+        name: 'One',
+        command: 'fixture',
+        args: [],
+        env: {}
+      })
+    : ANTIGRAVITY_LAUNCH_SPEC
+  const agent = input.custom?.agent ?? new AcpScriptedAgent()
   const cwd = tmpdir()
   const nativeId = 'earlier-session'
   const savedModel = 'gemini-4-carbon'
@@ -57,7 +69,12 @@ async function openAntigravityChat(
   agent.on('initialize', (frame) =>
     agent.reply(frame, {
       protocolVersion: 1,
-      agentCapabilities: { sessionCapabilities: { resume: {} } }
+      agentCapabilities: {
+        sessionCapabilities: { resume: {} },
+        ...(input.custom?.supportsRole
+          ? { _meta: { orca: { systemPrompt: { append: true } } } }
+          : {})
+      }
     })
   )
   agent.on('session/resume', (frame) =>
@@ -96,14 +113,24 @@ async function openAntigravityChat(
       env: {},
       ...(input.mcpServers ? { mcpServers: input.mcpServers } : {}),
       ...(input.botScopedMcp ? { botScopedMcp: true as const } : {}),
-      resume: {
-        sessionId: nativeId,
-        key: 'earlier-key',
-        cursor: input.cursor ?? '{"v":1,"auth":"agy-login","model":"gemini-4-carbon","mcp":[]}',
-        ...(input.durablePoisoned ? { poisoned: true } : {}),
-        mayBeUnsaved: async () => false,
-        lossKeys: input.lossKeys ?? []
-      }
+      ...(input.custom
+        ? await acpLaunchInstructions(spec, cwd, {
+            cwd,
+            env: {},
+            text: input.custom.text,
+            sessionId: 'chat-1'
+          })
+        : {}),
+      resume: input.custom
+        ? undefined
+        : {
+            sessionId: nativeId,
+            key: 'earlier-key',
+            cursor: input.cursor ?? '{"v":1,"auth":"agy-login","model":"gemini-4-carbon","mcp":[]}',
+            ...(input.durablePoisoned ? { poisoned: true } : {}),
+            mayBeUnsaved: async () => false,
+            lossKeys: input.lossKeys ?? []
+          }
     },
     connection,
     options,
@@ -155,6 +182,32 @@ async function openAntigravityChat(
     agent.close()
   }
 }
+
+it('delivers a custom bot identity only through the negotiated session/new field', async () => {
+  const text = buildBotPreamble({
+    agent: 'custom-acp-one',
+    name: 'Archivist',
+    soul: 'Preserve the original dates.',
+    memory: null
+  })
+  const agent = new AcpScriptedAgent()
+  await openScriptedChat({ custom: { agent, supportsRole: true, text } })
+  const frame = agent.frames.find((frame) => frame.method === 'session/new')
+  expect(frame?.params).toMatchObject({
+    cwd: tmpdir(),
+    _meta: {
+      orca: { systemPrompt: { append: expect.stringContaining('Preserve the original dates.') } }
+    }
+  })
+  expect(frame?.params).toMatchObject({
+    _meta: { orca: { systemPrompt: { append: expect.stringContaining('You are Archivist') } } }
+  })
+  const refused = new AcpScriptedAgent()
+  await expect(
+    openScriptedChat({ custom: { agent: refused, supportsRole: false, text } })
+  ).rejects.toThrow('systemPrompt.append=true')
+  expect(refused.frames.map((frame) => frame.method)).toEqual(['initialize'])
+})
 
 describe('an Antigravity chat open', () => {
   it('persists poisoned provider session state across an AcpStructuredChildren restart', async () => {
@@ -241,7 +294,7 @@ describe('an Antigravity chat open', () => {
         )
         expect(durablePoisoned).toBe(true)
 
-        const reopened = await openAntigravityChat({ durablePoisoned, modelOffered: true })
+        const reopened = await openScriptedChat({ durablePoisoned, modelOffered: true })
         expect(reopened.link?.replaces?.reason).toBe('poisoned')
         expect(reopened.frames.map(({ method }) => method)).toEqual([
           'initialize',

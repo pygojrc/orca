@@ -1,3 +1,6 @@
+import { isCustomAcpAgentId } from '../../../shared/agent-launch/custom-acp/custom-acp-agent'
+import type { InitializeResponse } from '../generated/acp-protocol.generated'
+import type { AcpStructuredLaunch } from './acp-structured-launch-resolution'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import { isPlainRecord } from '../../../shared/validation/plain-record'
 
@@ -64,4 +67,26 @@ export function acpSessionOpenFields(
       ? { additionalDirectories: [...launch.additionalDirectories] }
       : {})
   }
+}
+
+export function acpSessionMetaRefused(
+  launch: AcpStructuredLaunch,
+  initialized: InitializeResponse,
+  agentName: string
+): boolean {
+  const sessionMetaRefused = Boolean(
+    launch.sessionMeta && launch.takesSessionMeta && !launch.takesSessionMeta(initialized)
+  )
+  if (sessionMetaRefused && !launch.sessionMetaOptional) {
+    if (isCustomAcpAgentId(launch.spec.agent)) {
+      throw new Error(
+        `${agentName} did not advertise agentCapabilities._meta.orca.systemPrompt.append=true. Cannot start this chat without its standing instructions.`
+      )
+    }
+    const version = initialized.agentInfo?.version
+    throw new Error(
+      `${agentName}${version ? ` ${version}` : ''} cannot take this chat's standing instructions, so it did not start`
+    )
+  }
+  return sessionMetaRefused
 }

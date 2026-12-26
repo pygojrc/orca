@@ -1,4 +1,9 @@
+import { isCustomAcpAgentId } from '../../../shared/agent-launch/custom-acp/custom-acp-agent'
 // A new bot's record before its home exists: its id, defaults, and what an import made it from.
+import {
+  customAcpLaunchSpecFor,
+  customAcpAgentDisabled
+} from '../../acp/custom/custom-acp-agent-registry'
 import { randomUUID } from 'node:crypto'
 import { randomMascotAvatar } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
@@ -18,6 +23,12 @@ export function newBotRecord(
   input: BotCreateParams,
   now: number
 ): Omit<Bot, 'folder' | 'folderWorkspaceId'> {
+  if (
+    isCustomAcpAgentId(input.agent) &&
+    (!customAcpLaunchSpecFor(input.agent) || customAcpAgentDisabled(input.agent))
+  ) {
+    throw new Error('Custom ACP agent is missing or disabled on this host.')
+  }
   return {
     id: randomUUID(),
     name: input.name,

@@ -1,3 +1,4 @@
+import { botAutomationAgent } from '../../integrations/automations/runtime-automation-target'
 // The project's "Composio events" automation: Orca's one address for a Composio project's events.
 // It runs nothing itself; the host hands each call to the automation of the bot it's for.
 import {
@@ -37,7 +38,7 @@ export async function createComposioIngress(
     name: COMPOSIO_INGRESS_NAME,
     prompt:
       'Orca hands each Composio event to the automation of the bot it is for. This one only receives them; there is nothing to do.',
-    agentId: bot.agent,
+    agentId: botAutomationAgent(undefined, bot),
     bot: { botId: bot.id, runsIn: 'new', resultsTo: 'none' },
     ...EVENT_ONLY_SCHEDULE,
     on: [{ id: '', source: 'webhook', event: 'call', rev: 0 }]

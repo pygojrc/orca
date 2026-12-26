@@ -1,5 +1,6 @@
+import { BotAgentSchema } from '../bot-agents'
 import * as z from 'zod'
-import { BOT_AGENTS, BotNameSchema } from '../../bot-types'
+import { BotNameSchema } from '../../bot-types'
 import { BotAvatarColorSchema } from '../avatars/bot-avatar-color'
 import { BotStoredOutfitSchema } from '../avatars/bot-avatar-outfit'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -50,7 +51,7 @@ export const BotGroupRemoteMemberSchema = lazyZodSchema(() =>
     avatar: z.string().nullable(),
     avatarColor: BotAvatarColorSchema.nullable().optional().catch(undefined),
     avatarOutfit: BotStoredOutfitSchema.nullable().optional().catch(undefined),
-    agent: z.enum(BOT_AGENTS)
+    agent: BotAgentSchema
   })
 )
 
