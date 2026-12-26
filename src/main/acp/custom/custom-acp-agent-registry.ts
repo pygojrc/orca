@@ -1,5 +1,6 @@
 // The custom ACP agents this host's settings define, kept current as the settings change.
 
+import { AcpLaunchGate } from '../launch/acp-launch-gate'
 import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import {
@@ -37,6 +38,7 @@ export function syncCustomAcpAgents(saved: unknown): void {
       const spec = retired
         ? Object.assign(retired, customAcpLaunchSpec(agent))
         : customAcpLaunchSpec(agent)
+      spec.launchGate ??= new AcpLaunchGate(agent.id)
       entries.set(agent.id, { agent, spec })
       changed = true
     } else if (!sameAgent(entry.agent, agent)) {
@@ -49,7 +51,18 @@ export function syncCustomAcpAgents(saved: unknown): void {
     if (!kept.has(id)) {
       const removed = entries.get(id)
       if (removed) {
-        retiredSpecs.set(id, removed.spec)
+        const { spec } = removed
+        retiredSpecs.set(id, spec)
+        // Cached adapters must neither launch the deleted command nor keep its environment.
+        Object.assign(spec, { command: '', args: () => [], env: {} })
+        void spec.launchGate
+          ?.run(
+            async () => {},
+            async () => {}
+          )
+          .catch((error: unknown) => {
+            console.warn('[acp] could not confirm agent removal', id, error)
+          })
       }
       entries.delete(id)
       changed = true
