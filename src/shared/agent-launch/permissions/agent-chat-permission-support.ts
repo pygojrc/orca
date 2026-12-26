@@ -44,6 +44,7 @@ export const NATIVE_CHAT_AGENTS = [
   'kimi',
   'kiro',
   'pi',
+  'pi-001',
   'antigravity',
   'hermes',
   'goose',
@@ -82,6 +83,7 @@ const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
   droid: ASK_WHEN_NEEDED_CHAT_PERMISSION_MODES,
   // Pi asks no approvals, so its chats run with every tool it has, as its terminal does.
   pi: null,
+  'pi-001': null,
   // AGY offers native Accept edits and Auto modes; full access is a launch flag.
   antigravity: CLAUDE_CHAT_PERMISSION_MODES,
   hermes: EDIT_ACCEPTING_CHAT_PERMISSION_MODES,

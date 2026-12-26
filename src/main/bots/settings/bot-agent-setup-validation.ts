@@ -170,8 +170,8 @@ function finalizeSetup(agent: BotAgent, launch: BotLaunch | undefined, validateL
   if (launch && !BotLaunchSchema.safeParse(launch).success) {
     invalid('Invalid launch choice')
   }
-  const piRefusal =
-    validateLaunch && agent === 'pi' && launch?.model ? piModelOptionIdRefusal(launch.model) : ''
+  const model = validateLaunch && (agent === 'pi' || agent === 'pi-001') && launch?.model
+  const piRefusal = model && piModelOptionIdRefusal(model)
   if (piRefusal) {
     invalid(piRefusal)
   }

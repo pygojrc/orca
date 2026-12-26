@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import {
   AGENT_SESSION_COMMANDS_ON_REQUEST_CAPABILITY,
   PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
@@ -45,7 +46,10 @@ export function clientRendersStructuredAgent(
   if (agent === 'codex') {
     return true
   }
-  if (agent === 'pi' && !clientCapabilities.includes(PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY)) {
+  if (
+    isPiRpcAgent(agent) &&
+    !clientCapabilities.includes(PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY)
+  ) {
     return false
   }
   return clientCapabilities.includes(
@@ -74,7 +78,7 @@ export function clientReadsStructuredSessionAgent(
   agent: string
 ): boolean {
   return (
-    agent !== 'pi' ||
+    !isPiRpcAgent(agent) ||
     context.clientKind === undefined ||
     clientRendersStructuredAgent(context.clientCapabilities, agent)
   )

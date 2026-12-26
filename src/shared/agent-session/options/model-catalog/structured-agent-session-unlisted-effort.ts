@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 import type { AgentType } from '../../../agent-status/contracts/agent-status-types'
 import type { AgentSessionOptionCatalog } from '../catalog-providers/agent-session-option-catalog-types'
 import type { SessionOptionDescriptor } from '../../../native-chat/input/native-chat-session-options'
@@ -18,7 +19,7 @@ export function withUnlistedEffort(
     return snapshot
   }
   if (
-    agent !== 'pi' &&
+    !isPiRpcAgent(agent) &&
     snapshot.some(
       (entry) =>
         entry.id === 'effort' &&
@@ -32,7 +33,7 @@ export function withUnlistedEffort(
     .find((model) => model.id === modelId)
     ?.options.find((option) => option.id === 'effort')
   if (
-    (listed?.includes(modelId) || (agent === 'pi' && !listed)) &&
+    (listed?.includes(modelId) || (isPiRpcAgent(agent) && !listed)) &&
     offered?.kind.type === 'select' &&
     offered.kind.choices.some((choice) => choice.value === effort.value)
   ) {

@@ -16,6 +16,7 @@ const TUI_AGENT_KIND_BY_AGENT = {
   opencode2: 'opencode2',
   'mimo-code': 'mimo-code',
   'minimax-code': 'minimax-code',
+  'pi-001': 'pi-001',
   pi: 'pi',
   omp: 'omp',
   'prime-agent': 'prime-agent',

@@ -1,3 +1,4 @@
+import type { PiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { agentModelCatalogInputStamp } from '../../../native-chat/agent-model-catalog/agent-model-catalog-input-stamp'
 import {
   assertStructuredAgentResolutionCurrent,
@@ -46,6 +47,7 @@ const discoveryStateSchema = lazyZodSchema(() =>
 )
 
 export type PiModelCatalogProbeDeps = {
+  agent?: PiRpcAgent
   resolveSavedEnvironment?: () => Promise<NodeJS.ProcessEnv>
   resolveEnvironment: () => Promise<NodeJS.ProcessEnv>
   /** Refresh once on a missing Pi binary; absent disables retry. */
@@ -89,6 +91,7 @@ export function createPiModelCatalogProbe(deps: PiModelCatalogProbeDeps): AgentM
     const cwd = deps.homePath ?? homedir()
     const accountDir = requireLegacyAgentSessionAccountHome(accountHome).path
     const { env, command, prefixArgs } = await resolvePiRpcInvocation({
+      agent: deps.agent,
       operation,
       accountDir,
       resolveEnvironment:

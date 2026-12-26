@@ -125,6 +125,12 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://pi.dev'
     },
     {
+      id: 'pi-001',
+      label: 'Pi-001',
+      cmd: 'pi-001',
+      homepageUrl: 'https://pi.dev'
+    },
+    {
       id: 'omp',
       label: translate('auto.lib.agent.catalog.09973b4d84', 'OMP'),
       cmd: 'omp',

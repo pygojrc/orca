@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 import type {
   AgentSessionOptionCatalog,
   CatalogModel,
@@ -21,7 +22,7 @@ function effortOption(
 ): CatalogOption | null {
   const levels = structuredModelEfforts(model)
   // Pi menus are exact; other agents (OMP's recorded menus) still offer unconfirmed choices.
-  if ((agent === 'pi' && model.effortsKnown === false) || levels.length === 0) {
+  if ((isPiRpcAgent(agent) && model.effortsKnown === false) || levels.length === 0) {
     return null
   }
   return {

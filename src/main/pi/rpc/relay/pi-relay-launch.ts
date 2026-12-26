@@ -162,7 +162,7 @@ export async function launchRelayedPiAgent(
   let replyPrefix: string | null = null
   const relay: ProviderRelayLaunch = {
     chatKey: input.acquire.identity.sessionId,
-    markers: PI_RELAY_WORK_MARKERS,
+    markers: { ...PI_RELAY_WORK_MARKERS, agent: input.acquire.identity.agent },
     exclusive: true,
     keep,
     passWhileHeld: (line) => isOwnPiReply(line, replyPrefix),
@@ -190,7 +190,10 @@ export async function launchRelayedPiAgent(
   const agentExited = (relayed.child.exited ?? relayed.child.attachResult?.exit ?? null) !== null
   const prev = launch.previous?.handle
   if (relayed.reattached) {
-    if (agentExited && (prev?.transport !== 'jsonl-rpc' || prev.agent !== 'pi')) {
+    if (
+      agentExited &&
+      (prev?.transport !== 'jsonl-rpc' || prev.agent !== input.acquire.identity.agent)
+    ) {
       if (relayed.child.exited === null) {
         await relayed.managed.close().catch(() => undefined)
       }

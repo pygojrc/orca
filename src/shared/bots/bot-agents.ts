@@ -13,6 +13,7 @@ export const BOT_AGENTS = [
   'opencode',
   'omp',
   'pi',
+  'pi-001',
   'cursor',
   'hermes',
   'copilot',

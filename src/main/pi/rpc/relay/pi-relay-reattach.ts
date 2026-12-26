@@ -147,7 +147,11 @@ export async function reattachKeptPiSession(
   }
   if (relayed.agentExited || relayed.child.exited !== null) {
     const prev = launch.previous
-    if (!prev || prev.handle.transport !== 'jsonl-rpc' || prev.handle.agent !== 'pi') {
+    if (
+      !prev ||
+      prev.handle.transport !== 'jsonl-rpc' ||
+      prev.handle.agent !== input.identity.agent
+    ) {
       throw new Error('agent_kept_running_unrestorable')
     }
     await adoptKeptTurn(session, work, signal, hooks, 'ended')

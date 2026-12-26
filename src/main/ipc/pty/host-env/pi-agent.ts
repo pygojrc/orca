@@ -1,4 +1,8 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import {
+  detectExplicitPiAgentKindFromCommand,
+  isPiCompatibleAgentType,
   PRIMARY_AGENT_DIR_ENV_BY_KIND,
   SOURCE_AGENT_DIR_ENV_BY_KIND,
   type PiAgentKind
@@ -199,4 +203,25 @@ export function resolveOpenCodeSourceConfigDir(
   }
 
   return configDir ?? readSessionShellStartupEnvVar('OPENCODE_CONFIG_DIR', baseEnv)
+}
+
+export function preparePiKind(
+  env: Record<string, string>,
+  agent: string | undefined,
+  command: string | undefined,
+  isWsl?: boolean
+): PiAgentKind | null {
+  if (agent === 'pi-001') {
+    if (!isWsl) {
+      const directory = env.PI_001_CODING_AGENT_DIR?.trim() || join(homedir(), '.pi-001', 'agent')
+      env.PI_CODING_AGENT_DIR = directory
+      env.ORCA_PI_SOURCE_AGENT_DIR = directory
+    }
+    return 'pi'
+  }
+  return isPiCompatibleAgentType(agent)
+    ? agent
+    : agent === undefined
+      ? detectExplicitPiAgentKindFromCommand(command)
+      : null
 }

@@ -1,3 +1,4 @@
+import type { PiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { win32 } from 'node:path'
 import { resolveWindowsCmdShimAsync } from '@orca/process-host/windows-cmd-shim-resolution'
 import { hasExplicitTuiLaunchCommand } from '../../../../shared/agent-launch/startup/tui-agent-launch-command-override'
@@ -16,11 +17,12 @@ import { withWindowsDiscoveryPath } from '../../../pty/environment/windows-app-p
 export async function resolveDiscoveryWindowsPiShimAsync(
   resolved: StructuredAgentCommand,
   env: Readonly<Record<string, string>>,
-  commandSettings: StructuredAgentCommandSettings = {}
+  commandSettings: StructuredAgentCommandSettings = {},
+  agent: PiRpcAgent = 'pi'
 ): Promise<StructuredAgentCommand> {
   if (
     process.platform !== 'win32' ||
-    hasExplicitTuiLaunchCommand(commandSettings, 'pi') ||
+    hasExplicitTuiLaunchCommand(commandSettings, agent) ||
     !win32.isAbsolute(resolved.command) ||
     !/\.(cmd|bat)$/i.test(resolved.command)
   ) {
@@ -47,7 +49,7 @@ export async function resolveDiscoveryWindowsPiShimAsync(
     .split(';')
     .some((entry) => entry.trim() && normalizeWindowsPathSegmentKey(entry) === shimDirKey)
   if (!inChildPath || discoveryShim) {
-    const managed = managedAgentCommandFor('pi')
+    const managed = managedAgentCommandFor(agent)
     if (managed) {
       return { command: managed, prefixArgs: [] }
     }

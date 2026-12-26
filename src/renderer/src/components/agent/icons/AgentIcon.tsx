@@ -40,6 +40,24 @@ export function AgentIcon({
   if (agent === 'droid') {
     return <DroidIcon size={size} className={mutedClass} />
   }
+  if (agent === 'pi-001') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        className={className}
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M2 7h15M7 7v6q0 4-3 5M13 7v8q0 3 2 3M18 13l3-2v8" />
+      </svg>
+    )
+  }
   if (agent === 'pi') {
     return <PiIcon size={size} className={className} />
   }

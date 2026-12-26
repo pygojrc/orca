@@ -1,7 +1,12 @@
+import type { PiRpcResolvedLaunch } from './rpc-launch-resolution'
+import { agentSessionProviderHandleKey } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { open, realpath } from 'node:fs/promises'
-import { normalize } from 'node:path'
+import { normalize, isAbsolute } from 'node:path'
 import { z } from 'zod'
-import type { AgentSessionProviderHandleChain } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import type {
+  AgentSessionProviderHandleLink,
+  AgentSessionProviderHandleChain
+} from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 
 const headerSchema = lazyZodSchema(() =>
@@ -46,10 +51,13 @@ export async function samePiDirectory(left: string, right: string): Promise<bool
 }
 
 /** Follow resumes and directory forks to the original session; forks preserve entry IDs. */
-export function piConversationFiles(chain: AgentSessionProviderHandleChain): string[] {
+export function piConversationFiles(
+  chain: AgentSessionProviderHandleChain,
+  agent = 'pi'
+): string[] {
   const files: string[] = []
   for (const link of chain.toReversed()) {
-    if (link.handle.transport !== 'jsonl-rpc' || link.handle.agent !== 'pi') {
+    if (link.handle.transport !== 'jsonl-rpc' || link.handle.agent !== agent) {
       break
     }
     files.push(link.handle.nativeId)
@@ -58,4 +66,38 @@ export function piConversationFiles(chain: AgentSessionProviderHandleChain): str
     }
   }
   return files
+}
+
+export function piRpcProviderLink(
+  launch: PiRpcResolvedLaunch,
+  file: string,
+  fence: number,
+  linkId: string,
+  at: number
+): AgentSessionProviderHandleLink {
+  if (!isAbsolute(file)) {
+    throw new Error('Pi did not return an absolute session file')
+  }
+  const previous = launch.previous
+  if (launch.sessionFile && file !== launch.sessionFile) {
+    throw new Error('Pi resumed a different session file')
+  }
+  if (launch.forkFile && file === launch.forkFile) {
+    throw new Error('Pi did not fork the session for its new directory')
+  }
+  const key = previous ? agentSessionProviderHandleKey(previous.handle) : undefined
+  return {
+    linkId,
+    handle: { transport: 'jsonl-rpc', agent: launch.agent ?? 'pi', nativeId: file },
+    origin: launch.forkFile ? 'forked' : launch.sessionFile ? 'resumed' : 'created',
+    mintedAtFence: fence,
+    observedAt: at,
+    ...(launch.forkFile && key ? { forkedFromKey: key } : {}),
+    ...(launch.replacement === 'unsaved' && key
+      ? { supersedesKey: key, ...(previous?.replaces ? { replaces: previous.replaces } : {}) }
+      : {}),
+    ...(launch.replacement === 'restore-failed' && key
+      ? { replaces: { key, reason: 'restore-failed', replacedAt: at } }
+      : {})
+  }
 }

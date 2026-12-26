@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import type { RuntimeAgentPromptWriteOptions } from './agent-prompt-write-options'
 import {
   AGENT_PROMPT_SUBMIT,
@@ -88,7 +89,7 @@ export class HeldAgentPromptRetries {
     const retriesAfterSend =
       retriesDshBrief || agent === 'opencode' || agent === 'opencode2' || agent === 'omp'
     // Why: a busy Pi, OMP, OpenCode, Cursor or dsh steers or queues the send, with no new turn edge to end the wait on.
-    const queuesWhileBusy = retriesAfterSend || agent === 'pi' || agent === 'cursor'
+    const queuesWhileBusy = retriesAfterSend || isPiRpcAgent(agent) || agent === 'cursor'
     if (queuesWhileBusy && held.baseline.status === 'working') {
       return Promise.resolve(0)
     }
@@ -208,7 +209,8 @@ export class HeldAgentPromptRetries {
         ? DSH_LAUNCHPAD_SUBMIT_EXTENSION_MS
         : 0
     // Why: a slow-starting dsh may not have painted the paste yet; only a send that waits must give up on that.
-    const firstGoneReadEnds = openCode || agent === 'pi' || (readsDshDraft && !held.outlivesSend)
+    const firstGoneReadEnds =
+      openCode || isPiRpcAgent(agent) || (readsDshDraft && !held.outlivesSend)
     const hardDeadline = Math.max(deadline, retryStartedAt + launchpadExtensionMs)
     let resubmits = 0
     let gatedResubmits = 0

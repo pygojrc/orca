@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import type { TerminalAgent } from '../../../../shared/agent-status/identity/terminal-agent'
 import { isHeldAgentPromptDraft } from '../../../../shared/agent-launch/startup/agent-prompt-injection'
 import {
@@ -123,7 +124,7 @@ function readPiOrOmpComposerDraft(
   context: TerminalCursorContext | null,
   agent: TerminalAgent | null
 ): string | null {
-  if (agent === 'pi') {
+  if (isPiRpcAgent(agent)) {
     return readPiComposerDraft(context)
   }
   // Why: OMP's other shapes fall back to the standard reader, which knows only the `❯` ones.
@@ -225,7 +226,7 @@ export function verifyDeferredPointerOnProviderScreen(
   if (
     agent === 'opencode' ||
     agent === 'opencode2' ||
-    agent === 'pi' ||
+    isPiRpcAgent(agent) ||
     agent === 'omp' ||
     agent === 'copilot'
   ) {

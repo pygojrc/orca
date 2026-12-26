@@ -84,9 +84,10 @@ export function getAgentResumeArgv(
     case 'opencode2':
       // Why: the launch command owns standalone/shared mode, including user overrides.
       return providerSession.key === 'session_id' ? ['opencode2', '--session', id] : null
+    case 'pi-001':
     case 'pi':
       return providerSession.key === 'session_id' && providerSession.transcriptPath
-        ? ['pi', '--session', providerSession.transcriptPath]
+        ? [agent, '--session', providerSession.transcriptPath]
         : null
     case 'prime-agent':
       return providerSession.key === 'session_id' && providerSession.transcriptPath
@@ -141,6 +142,7 @@ const FORK_ARGV: Partial<
   claude: ({ id }) => ['claude', '--resume', id, '--fork-session'],
   codex: ({ id }) => ['codex', 'fork', id],
   grok: ({ id }) => ['grok', '--resume', id, '--fork-session'],
+  'pi-001': ({ transcriptPath }) => (transcriptPath ? ['pi-001', '--fork', transcriptPath] : null),
   pi: ({ transcriptPath }) => (transcriptPath ? ['pi', '--fork', transcriptPath] : null)
 }
 

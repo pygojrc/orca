@@ -35,8 +35,8 @@ export function createPiAtRestHistory() {
         ? record.launchDirectory
         : splitWorktreeIdForFilesystem(record.location.workspaceId)?.worktreePath
       if (
-        record.provider !== 'pi' ||
-        head?.agent !== 'pi' ||
+        (record.provider !== 'pi' && record.provider !== 'pi-001') ||
+        head?.agent !== record.provider ||
         head.transport !== 'jsonl-rpc' ||
         record.providerHandleChain.findLast((link) => link.origin !== 'resumed')?.origin !==
           'adopted' ||
@@ -53,7 +53,7 @@ export function createPiAtRestHistory() {
       const identityKey = buildAtRestHistoryIdentityKey({
         sessionId,
         runtime: record.location.executionHostId,
-        provider: 'pi',
+        provider: record.provider,
         home: record.accountHome.path,
         head: JSON.stringify([sessionFile, cwd, head.resumeCursor]),
         incarnation: currentFence,

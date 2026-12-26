@@ -89,6 +89,11 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
     skillSourceOwner: 'pi',
     skillNamePrefix: 'skill:'
   },
+  'pi-001': {
+    skillPrefix: '/',
+    skillSourceOwner: 'pi',
+    skillNamePrefix: 'skill:'
+  },
   // Copilot reads Claude's project skills, not its home ones, and reports skills only in a session.
   copilot: {
     skillPrefix: '/',

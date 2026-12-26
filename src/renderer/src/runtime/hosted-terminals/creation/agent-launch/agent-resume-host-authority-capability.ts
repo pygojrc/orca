@@ -33,6 +33,7 @@ const RESUME_HOST_AUTHORITY_CAPABILITY_BY_AGENT = {
   opencode: undefined,
   opencode2: AGENT_SESSION_OPENCODE2_RESUME_RUNTIME_CAPABILITY,
   pi: undefined,
+  'pi-001': undefined,
   'mimo-code': undefined,
   droid: undefined,
   grok: undefined,

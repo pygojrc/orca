@@ -12,6 +12,7 @@ import { piRelayAckFloor } from './pi-relay-ack-floor'
 export const PI_RELAY_AGENT = 'pi'
 
 export function registerPiRelayAgent(): void {
+  registerReattachableProviderRelayAgent('pi-001', { provider: 'pi-001', opensEnded: true })
   registerReattachableProviderRelayAgent(PI_RELAY_AGENT, {
     provider: 'pi',
     opensEnded: true

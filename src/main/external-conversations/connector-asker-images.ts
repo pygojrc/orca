@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../shared/agent-launch/catalog/pi-rpc-agent'
 import { extname } from 'node:path'
 import type { ConnectorAsker } from '../../shared/connectors/connector-cloud-contract'
 import type { ConnectorActionResponse } from '../../shared/connector-action-contract'
@@ -204,14 +205,14 @@ export function askerImageLimits(agent?: string): {
   maxTotalBytes: number
 } {
   // Supported Pi before 1.5.1 enforces tighter unshrunk image limits; exceeding them rejects the whole turn.
-  const maxImageBytes =
-    agent === 'pi'
-      ? Math.min(MAX_ASKER_IMAGE_BYTES, PI_UNSHRUNK_IMAGE_LIMITS.image)
-      : MAX_ASKER_IMAGE_BYTES
+  const maxImageBytes = isPiRpcAgent(agent)
+    ? Math.min(MAX_ASKER_IMAGE_BYTES, PI_UNSHRUNK_IMAGE_LIMITS.image)
+    : MAX_ASKER_IMAGE_BYTES
   return {
     maxImageBytes,
-    maxTotalBytes:
-      agent === 'pi' ? PI_UNSHRUNK_IMAGE_LIMITS.total : MAX_ASKER_IMAGES * MAX_ASKER_IMAGE_BYTES
+    maxTotalBytes: isPiRpcAgent(agent)
+      ? PI_UNSHRUNK_IMAGE_LIMITS.total
+      : MAX_ASKER_IMAGES * MAX_ASKER_IMAGE_BYTES
   }
 }
 

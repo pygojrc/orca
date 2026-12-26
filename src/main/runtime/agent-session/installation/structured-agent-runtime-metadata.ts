@@ -23,7 +23,10 @@ import { CODEX_CLI_CONVERSATIONS } from '../../../codex/history/journal-views/co
 import { isNativeLocalLocation as supportsCodexStructuredLocation } from '../../../../shared/execution-host/execution-host'
 import { supportsClaudeStructuredLocation } from '../../../claude/structured/launch/claude-structured-location-support'
 import { supportsAcpStructuredLocation } from '../../../acp/session/acp-structured-location-support'
-import { PI_RPC_RUNTIME_METADATA } from '../../../pi/rpc-runtime-metadata'
+import {
+  PI_RPC_RUNTIME_METADATA,
+  PI_001_RPC_RUNTIME_METADATA
+} from '../../../pi/rpc-runtime-metadata'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import {
   resolveStructuredClaudeAccountHomePath,
@@ -195,6 +198,7 @@ async function resolveCodexAccountHomePath(
 // One roster supplies both metadata readers and the host's synchronous adapter factories.
 export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCatalogEntry[] = [
   { kind: 'pi', metadata: PI_RPC_RUNTIME_METADATA },
+  { kind: 'pi', metadata: PI_001_RPC_RUNTIME_METADATA },
   {
     kind: 'codex',
     metadata: {

@@ -1,3 +1,4 @@
+import type { PiRpcAgent } from '../../shared/agent-launch/catalog/pi-rpc-agent'
 import { readAgentJournalTurn } from '../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import type {
   StructuredAgentAdapterContext,
@@ -8,24 +9,28 @@ import {
   composeStructuredLaunch,
   structuredAgentLaunchSources
 } from '../runtime/agent-session/launch/structured-agent-launch-composition'
-import { PI_RPC_AGENT } from './rpc-agent-definition'
 import { PiAtRestCommandCatalog } from './rpc/options/rpc-at-rest-commands'
 import { piRpcLaunchPart } from './rpc/launch/rpc-launch-resolution'
 import { PiRpcSessionAdapter } from './rpc/rpc-session-adapter'
 import { registerPiRelayAgent } from './rpc/relay/pi-relay-markers'
-import { PI_RPC_RUNTIME_METADATA } from './rpc-runtime-metadata'
+import { PI_RPC_RUNTIME_METADATA, PI_001_RPC_RUNTIME_METADATA } from './rpc-runtime-metadata'
 
 registerPiRelayAgent()
 
-function createPiRpcAdapter(context: StructuredAgentAdapterContext): StructuredAgentRuntimeAdapter {
+function createPiRpcAdapter(
+  context: StructuredAgentAdapterContext,
+  agent: PiRpcAgent = 'pi'
+): StructuredAgentRuntimeAdapter {
   const { deps } = context
   return new PiRpcSessionAdapter({
+    agent,
     resolveLaunch:
-      deps.resolvePiLaunch ??
+      (agent === 'pi' ? deps.resolvePiLaunch : undefined) ??
       composeStructuredLaunch(
-        PI_RPC_AGENT,
+        (agent === 'pi' ? PI_RPC_RUNTIME_METADATA : PI_001_RPC_RUNTIME_METADATA).definition,
         structuredAgentLaunchSources(context),
         piRpcLaunchPart({
+          agent,
           logger: deps.logger,
           dataDirectory: deps.stateDirectory,
           extensionPolicy: deps.piExtensionPolicy
@@ -52,8 +57,9 @@ function createPiRpcAdapter(context: StructuredAgentAdapterContext): StructuredA
       }
     },
     atRestCommands: new PiAtRestCommandCatalog({
+      agent,
       resolveWorkspacePath: deps.resolveWorkspacePath,
-      resolveEnvironment: () => context.environment.resolveAgentEnvironment('pi'),
+      resolveEnvironment: () => context.environment.resolveAgentEnvironment(agent),
       refreshEnvironmentAfterMiss: context.environment.refreshAfterMissingProgram,
       ...(deps.resolveAgentCommandSettings
         ? { resolveCommandSettings: deps.resolveAgentCommandSettings }
@@ -90,4 +96,11 @@ function createPiRpcAdapter(context: StructuredAgentAdapterContext): StructuredA
 export const PI_RPC_RUNTIME_REGISTRATION: StructuredAgentRuntimeRegistration = Object.assign(
   PI_RPC_RUNTIME_METADATA,
   { createAdapter: createPiRpcAdapter }
+)
+
+export const PI_001_RPC_RUNTIME_REGISTRATION: StructuredAgentRuntimeRegistration = Object.assign(
+  PI_001_RPC_RUNTIME_METADATA,
+  {
+    createAdapter: (context: StructuredAgentAdapterContext) => createPiRpcAdapter(context, 'pi-001')
+  }
 )

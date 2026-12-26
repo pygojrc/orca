@@ -101,7 +101,7 @@ export class PiRpcSession {
     this.lane = new JsonlRpcTimelineLane({
       sink,
       sessionId: input.identity.sessionId,
-      agent: 'pi',
+      agent: input.identity.agent,
       generation,
       ...(relayed ? { requestGeneration: `relay:${relayed.child.relayId}` } : {}),
       namespace: input.identity.sessionId,

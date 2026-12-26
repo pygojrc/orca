@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { onLiveAccount } from './agent-model-catalog-running-account'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentModelCatalogLiveListing } from './agent-model-catalog-store'
@@ -148,7 +149,7 @@ export function createAgentModelCatalogLiveListings(
       if (
         !record ||
         !deps.drivesRecord(record) ||
-        record.provider === 'pi' ||
+        isPiRpcAgent(record.provider) ||
         independentAgentModelCatalog(record.provider)
       ) {
         return

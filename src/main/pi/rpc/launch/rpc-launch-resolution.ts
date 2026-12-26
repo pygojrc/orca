@@ -1,12 +1,12 @@
+import type { PiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { piConversationFiles, readPiSessionHeader, samePiDirectory } from './pi-session-header'
-export { readPiSessionHeader, samePiDirectory } from './pi-session-header'
+export { piRpcProviderLink, readPiSessionHeader, samePiDirectory } from './pi-session-header'
 import { isAbsolute } from 'node:path'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
   agentSessionProviderHandleChainHead,
   type AgentSessionProviderHandleLink
 } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import { agentSessionProviderHandleKey } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { resolveCliCommand } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
 import { hasReachedAppVersion } from '../../../../shared/app-lifecycle/identity/app-version'
@@ -58,6 +58,7 @@ import {
 import { resolveDiscoveryWindowsPiShimAsync } from './rpc-windows-shim-resolution'
 
 export type PiRpcResolvedLaunch = PiRpcLaunchOptions & {
+  agent?: PiRpcAgent
   previous: AgentSessionProviderHandleLink | null
   replacement?: 'unsaved' | 'restore-failed'
   /** Conversation files, newest first; empty for a new conversation. */
@@ -68,6 +69,7 @@ export type PiRpcResolvedLaunch = PiRpcLaunchOptions & {
   supportsLimitedTools?: true
 }
 export type PiRpcLaunchPartDeps = {
+  agent?: PiRpcAgent
   resolveCommand?: typeof resolveCliCommand
   probeVersion?: AgentCliVersionReader
   resolveFullAccess?: () => boolean
@@ -86,15 +88,16 @@ const PI_SHRINKS_EVERY_IMAGE_VERSION = '1.5.1'
 export async function resolvePiRpcCommandAsync(
   env: Readonly<Record<string, string>>,
   commandSettings: StructuredAgentCommandSettings = {},
-  resolve?: typeof resolveCliCommand
+  resolve?: typeof resolveCliCommand,
+  agent: PiRpcAgent = 'pi'
 ): Promise<StructuredAgentCommand> {
   const homePath = env.HOME ?? env.USERPROFILE
   const pathEnv = readWindowsDiscoveryPath(env) ?? env.PATH ?? env.Path ?? null
   const opts = { pathEnv, ...(homePath ? { homePath } : {}) }
   const resolved = resolve
-    ? resolveStructuredAgentCommand('pi', commandSettings, opts, { resolve })
-    : await resolveStructuredAgentCommandAsync('pi', commandSettings, opts)
-  return resolveDiscoveryWindowsPiShimAsync(resolved, env, commandSettings)
+    ? resolveStructuredAgentCommand(agent, commandSettings, opts, { resolve })
+    : await resolveStructuredAgentCommandAsync(agent, commandSettings, opts)
+  return resolveDiscoveryWindowsPiShimAsync(resolved, env, commandSettings, agent)
 }
 
 export function checkPiRpcVersion(
@@ -117,6 +120,7 @@ export function checkPiRpcVersion(
 
 /** Resolve chat/catalog launches identically; refresh the environment once if Pi is missing. */
 export function resolvePiRpcInvocation(deps: {
+  agent?: PiRpcAgent
   operation?: StructuredAgentResolutionOperation
   accountDir: string
   resolveEnvironment: () => Promise<NodeJS.ProcessEnv>
@@ -137,7 +141,12 @@ export function resolvePiRpcInvocation(deps: {
       inheritWindowsDiscoveryPath(sourceEnv, env)
       assertStructuredAgentResolutionCurrent(deps.operation)
       env.PI_CODING_AGENT_DIR = deps.accountDir
-      const command = await resolvePiRpcCommandAsync(env, deps.commandSettings, deps.resolveCommand)
+      const command = await resolvePiRpcCommandAsync(
+        env,
+        deps.commandSettings,
+        deps.resolveCommand,
+        deps.agent
+      )
       return { env, ...command }
     },
     deps.refreshEnvironmentAfterMiss,
@@ -150,6 +159,7 @@ export function piRpcLaunchPart(
   deps: PiRpcLaunchPartDeps
 ): StructuredAgentLaunchPartResolver<PiRpcResolvedLaunch> {
   return async (basis, identity) => {
+    const agent = deps.agent ?? 'pi'
     const { record } = basis
     if (process.platform === 'win32' && !isWindowsProcessStartTimeAvailable()) {
       throw new Error('Pi structured sessions require Windows process creation-time proof')
@@ -157,6 +167,7 @@ export function piRpcLaunchPart(
     const accountHome = requireLegacyAgentSessionAccountHome(record.accountHome)
     const cwd = await basis.launchDirectory()
     const { env, command, prefixArgs } = await resolvePiRpcInvocation({
+      agent,
       accountDir: accountHome.path,
       resolveEnvironment: basis.environment,
       commandSettings: basis.commandSettings(),
@@ -171,7 +182,7 @@ export function piRpcLaunchPart(
     if (previous) {
       if (
         previous.handle.transport !== 'jsonl-rpc' ||
-        previous.handle.agent !== 'pi' ||
+        previous.handle.agent !== agent ||
         !isAbsolute(previous.handle.nativeId)
       ) {
         throw new Error('Pi resume handle is not a host session file')
@@ -202,7 +213,7 @@ export function piRpcLaunchPart(
       deps.probeVersion
     )
     if (launchVersion.status === 'tooOld') {
-      throw AgentCliInstallationError.tooOld('pi', launchVersion)
+      throw AgentCliInstallationError.tooOld(agent, launchVersion)
     }
     const visuals = await basis.visuals()
     const linked = await basis.linkedSkills()
@@ -246,12 +257,13 @@ export function piRpcLaunchPart(
     })
     return {
       launch: {
+        agent,
         command,
         prefixArgs,
         fullAccess: deps.resolveFullAccess?.() ?? true,
         previous,
         ...(sessionFile || forkFile
-          ? { lineage: piConversationFiles(record.providerHandleChain) }
+          ? { lineage: piConversationFiles(record.providerHandleChain, agent) }
           : {}),
         ...(sessionFile ? { sessionFile } : {}),
         ...(forkFile ? { forkFile } : {}),
@@ -281,39 +293,5 @@ export function piRpcLaunchPart(
       },
       ...withPiVisualsEnv(withSessionMcpToolsEnv(withoutPiCallerEnv(env), botTools), visuals)
     }
-  }
-}
-
-export function piRpcProviderLink(
-  launch: PiRpcResolvedLaunch,
-  file: string,
-  fence: number,
-  linkId: string,
-  at: number
-): AgentSessionProviderHandleLink {
-  if (!isAbsolute(file)) {
-    throw new Error('Pi did not return an absolute session file')
-  }
-  const previous = launch.previous
-  if (launch.sessionFile && file !== launch.sessionFile) {
-    throw new Error('Pi resumed a different session file')
-  }
-  if (launch.forkFile && file === launch.forkFile) {
-    throw new Error('Pi did not fork the session for its new directory')
-  }
-  const key = previous ? agentSessionProviderHandleKey(previous.handle) : undefined
-  return {
-    linkId,
-    handle: { transport: 'jsonl-rpc', agent: 'pi', nativeId: file },
-    origin: launch.forkFile ? 'forked' : launch.sessionFile ? 'resumed' : 'created',
-    mintedAtFence: fence,
-    observedAt: at,
-    ...(launch.forkFile && key ? { forkedFromKey: key } : {}),
-    ...(launch.replacement === 'unsaved' && key
-      ? { supersedesKey: key, ...(previous?.replaces ? { replaces: previous.replaces } : {}) }
-      : {}),
-    ...(launch.replacement === 'restore-failed' && key
-      ? { replaces: { key, reason: 'restore-failed', replacedAt: at } }
-      : {})
   }
 }

@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 import type { AgentSessionModelCatalogResult } from '../../agent-session-wire'
 import type { AgentSessionModelOption } from '../model-catalog/agent-session-model-option'
 import type { AgentSessionOptionCatalog } from '../catalog-providers/agent-session-option-catalog-types'
@@ -53,7 +54,7 @@ export function modelMenuOptions(
       )
   // Config default is an execution mode (omit --model), rather than a model-list entry.
   const configDefault =
-    input.agent === 'pi' || input.agent === 'opencode2'
+    isPiRpcAgent(input.agent) || input.agent === 'opencode2'
       ? input.seed.models.find((model) => model.id === 'default')
       : undefined
   if (

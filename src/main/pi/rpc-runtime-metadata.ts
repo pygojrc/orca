@@ -1,3 +1,4 @@
+import type { PiRpcAgent } from '../../shared/agent-launch/catalog/pi-rpc-agent'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { agentSessionAccountHome } from '../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
@@ -17,57 +18,71 @@ import { PI_TRANSCRIPT_IMPORT } from './transcripts/pi-transcript-import'
 import { readWindowsDiscoveryPath } from '../pty/environment/windows-app-path'
 
 function resolvePiRpcProgramAsync(
+  agent: PiRpcAgent,
   env: Readonly<Record<string, string>>,
   commandSettings: StructuredAgentCommandSettings = {}
 ): Promise<StructuredAgentCommand> {
   const homePath = env.HOME ?? env.USERPROFILE
-  return resolveStructuredAgentCommandAsync('pi', commandSettings, {
+  return resolveStructuredAgentCommandAsync(agent, commandSettings, {
     pathEnv: readWindowsDiscoveryPath(env) ?? env.PATH ?? env.Path ?? null,
     ...(homePath ? { homePath } : {})
   })
 }
 
-export const PI_RPC_RUNTIME_METADATA: StructuredAgentRuntimeMetadata = {
-  definition: PI_RPC_AGENT,
-  modelCatalog: (context) => ({
-    kind: 'probe',
-    // `get_available_models` marks no model as the one Pi runs by default.
-    listingNamesConfiguredModel: false,
-    probe: lazyModelCatalogProbe(
-      async () =>
-        (await import('./rpc/options/rpc-model-catalog-probe')).createPiModelCatalogProbe({
-          resolveEnvironment: () => context.environment.resolveAgentEnvironment('pi'),
-          resolveSavedEnvironment: () => context.environment.resolveAgentEnvironment('pi', true),
-          refreshEnvironmentAfterMiss: context.environment.refreshAfterMissingProgram,
-          ...(context.deps.resolveAgentCommandSettings
-            ? { resolveCommandSettings: context.deps.resolveAgentCommandSettings }
-            : {})
-        }),
-      { legacy: false }
-    )
-  }),
-  transcriptImport: PI_TRANSCRIPT_IMPORT,
-  sessionHistory: PI_SESSION_HISTORY,
-  supportsLocation: supportsSupervisedProviderChildLocation,
-  launchCheck: {
-    resolveLaunch: async (env, commandSettings) => {
-      const resolved = await resolvePiRpcProgramAsync(env, commandSettings)
-      return {
-        ...(await resolveDiscoveryWindowsPiShimAsync(resolved, env, commandSettings)),
-        env
-      }
+export const PI_RPC_RUNTIME_METADATA = piMetadata('pi')
+export const PI_001_RPC_RUNTIME_METADATA = piMetadata('pi-001')
+function piMetadata(agent: PiRpcAgent): StructuredAgentRuntimeMetadata {
+  const definition = { ...PI_RPC_AGENT, agent }
+  return {
+    definition,
+    modelCatalog: (context) => ({
+      kind: 'probe',
+      // `get_available_models` marks no model as the one Pi runs by default.
+      listingNamesConfiguredModel: false,
+      probe: lazyModelCatalogProbe(
+        async () =>
+          (await import('./rpc/options/rpc-model-catalog-probe')).createPiModelCatalogProbe({
+            agent,
+            resolveEnvironment: () => context.environment.resolveAgentEnvironment(agent),
+            resolveSavedEnvironment: () => context.environment.resolveAgentEnvironment(agent, true),
+            refreshEnvironmentAfterMiss: context.environment.refreshAfterMissingProgram,
+            ...(context.deps.resolveAgentCommandSettings
+              ? { resolveCommandSettings: context.deps.resolveAgentCommandSettings }
+              : {})
+          }),
+        { legacy: false }
+      )
+    }),
+    // The vault scanner owns stock Pi files only. Never adopt those into a different account.
+    transcriptImport: agent === 'pi' ? PI_TRANSCRIPT_IMPORT : null,
+    sessionHistory:
+      agent === 'pi'
+        ? PI_SESSION_HISTORY
+        : { ...PI_SESSION_HISTORY, rowAgents: [], resumeAgents: [agent] },
+    supportsLocation: supportsSupervisedProviderChildLocation,
+    launchCheck: {
+      resolveLaunch: async (env, commandSettings) => {
+        const resolved = await resolvePiRpcProgramAsync(agent, env, commandSettings)
+        return {
+          ...(await resolveDiscoveryWindowsPiShimAsync(resolved, env, commandSettings, agent)),
+          env
+        }
+      },
+      minimumVersions: PI_RPC_MINIMUM_VERSIONS
     },
-    minimumVersions: PI_RPC_MINIMUM_VERSIONS
-  },
-  chatProgram: {
-    resolve: async (env, commandSettings) => ({
-      ...(await resolvePiRpcProgramAsync(env, commandSettings)),
-      env
-    })
-  },
-  resolveAccountHome: async ({ launchEnv }) =>
-    agentSessionAccountHome(
-      PI_RPC_AGENT,
-      launchEnv.PI_CODING_AGENT_DIR?.trim() || join(homedir(), '.pi', 'agent')
-    )
+    chatProgram: {
+      resolve: async (env, commandSettings) => ({
+        ...(await resolvePiRpcProgramAsync(agent, env, commandSettings)),
+        env
+      })
+    },
+    resolveAccountHome: async ({ launchEnv }) =>
+      agentSessionAccountHome(
+        definition,
+        (agent === 'pi'
+          ? launchEnv.PI_CODING_AGENT_DIR
+          : launchEnv.PI_001_CODING_AGENT_DIR
+        )?.trim() || join(homedir(), `.${agent}`, 'agent')
+      )
+  }
 }

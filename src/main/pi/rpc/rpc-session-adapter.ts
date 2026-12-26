@@ -1,3 +1,4 @@
+import type { PiRpcAgent } from '../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { stopAgentSessionProviderRoot } from '../../native-chat/agent-session-wire/termination/structured-agent-session-provider-exit-proof'
 import { randomUUID } from 'node:crypto'
 import { BoundedMap } from '../../../shared/collections/bounded-map'
@@ -26,6 +27,7 @@ import * as piRelay from './relay/pi-relay-launch'
 import { piSessionKeptOutgrown, piSessionRelayOpenWork } from './relay/pi-relay-reattach'
 
 export type PiRpcSessionAdapterDeps = PiRpcSessionDeps & {
+  agent?: PiRpcAgent
   resolveLaunch: (input: {
     [K in 'identity' | 'spawnToken']: StructuredAgentSessionAcquireInput[K]
   }) => Promise<PiRpcResolvedLaunch>
@@ -54,7 +56,7 @@ export class PiRpcSessionAdapter implements StructuredAgentSessionAdapter {
   supportsCreate: NonNullable<StructuredAgentSessionAdapter['supportsCreate']> = (
     location,
     agent
-  ) => agent === 'pi' && this.supportsLocation(location)
+  ) => agent === (this.deps.agent ?? 'pi') && this.supportsLocation(location)
 
   async acquire(input: StructuredAgentSessionAcquireInput): Promise<AgentSessionAcquisition> {
     const id = input.identity.sessionId

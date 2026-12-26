@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../catalog/pi-rpc-agent'
 /** Use the launch catalog for every caller's model/effort validation so CLI and orchestration refusals agree. */
 
 import type { AgentLaunchPreferences } from '../../agent-session/lifecycle/operations/agent-session-host-authority'
@@ -80,7 +81,7 @@ export function checkAgentLaunchModelPreferences(args: {
     return refuse('invalid_argument', structuredOnlyModelLaunchRefusal(args.agent))
   }
 
-  const piRefusal = args.agent === 'pi' ? piModelOptionIdRefusal(args.model) : undefined
+  const piRefusal = isPiRpcAgent(args.agent) ? piModelOptionIdRefusal(args.model) : undefined
   if (piRefusal) {
     return refuse('invalid_argument', piRefusal)
   }

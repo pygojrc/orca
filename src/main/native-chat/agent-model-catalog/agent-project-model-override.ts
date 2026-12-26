@@ -217,7 +217,7 @@ export async function workspaceMayOverrideDefaultModel(input: {
     return (await mayLoadEnv(input.workspacePath)) || mayLoadEnv(homedir())
   }
   // Unknown project layers may override defaults anywhere.
-  const layers = PROJECT_MODEL_LAYERS[input.agent]
+  const layers = PROJECT_MODEL_LAYERS[input.agent === 'pi-001' ? 'pi' : input.agent]
   if (!layers) {
     return true
   }

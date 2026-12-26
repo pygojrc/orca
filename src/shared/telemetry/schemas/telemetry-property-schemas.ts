@@ -21,6 +21,7 @@ export const AGENT_KIND_VALUES = [
   'mimo-code',
   'minimax-code',
   'pi',
+  'pi-001',
   'omp',
   'prime-agent',
   'qoder',

@@ -14,6 +14,21 @@ function resolveTuiAgentConfig(source: TuiAgentConfigSource): TuiAgentConfig {
   }
 }
 
+const PI_CONFIG: TuiAgentConfigSource = {
+  detectCmd: 'pi',
+  promptInjectionMode: 'argv',
+  // Why: Pi rejects an unknown `-x` and reads `--word` as an extension flag; `--` ends options (pi 0.84.3+).
+  argvPromptSeparator: '--',
+  // Why: Pi 0.84.2 and older read `--` as a flag and eat the prompt, so plain prompts keep their old launch.
+  argvPromptSeparatorDashPromptsOnly: true,
+  // Pi has no prefill flag; the managed extension seeds env to avoid its long startup paste race.
+  draftPromptEnvVar: 'ORCA_PI_PREFILL',
+  // Why: until startup finishes, Pi puts a submitted prompt back in its editor, so an early Enter left the dispatch unsent (#54065).
+  submitRetryBudgetMs: 20_000,
+  // Why: Pi decodes CSI-u; Esc+CR submits after tool subprocesses reset live KKP state (#9703).
+  windowsShiftEnterEncoding: 'csi-u'
+}
+
 const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
   claude: {
     detectCmd: 'claude',
@@ -134,20 +149,8 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
   // Why: the CLI sets process.title to minimax-code; `--` keeps multi-word prompts positional, but a bare subcommand name still dispatches.
   // prettier-ignore
   'minimax-code': { detectCmd: 'mcode', expectedProcess: 'minimax-code', promptInjectionMode: 'argv', argvPromptSeparator: '--', argvReservedPrompts: MINIMAX_CODE_SUBCOMMANDS },
-  pi: {
-    detectCmd: 'pi',
-    promptInjectionMode: 'argv',
-    // Why: Pi rejects an unknown `-x` and reads `--word` as an extension flag; `--` ends options (pi 0.84.3+).
-    argvPromptSeparator: '--',
-    // Why: Pi 0.84.2 and older read `--` as a flag and eat the prompt, so plain prompts keep their old launch.
-    argvPromptSeparatorDashPromptsOnly: true,
-    // Pi has no prefill flag; the managed extension seeds env to avoid its long startup paste race.
-    draftPromptEnvVar: 'ORCA_PI_PREFILL',
-    // Why: until startup finishes, Pi puts a submitted prompt back in its editor, so an early Enter left the dispatch unsent (#54065).
-    submitRetryBudgetMs: 20_000,
-    // Why: Pi decodes CSI-u; Esc+CR submits after tool subprocesses reset live KKP state (#9703).
-    windowsShiftEnterEncoding: 'csi-u'
-  },
+  pi: PI_CONFIG,
+  'pi-001': { ...PI_CONFIG, detectCmd: 'pi-001' },
   omp: {
     detectCmd: 'omp',
     promptInjectionMode: 'argv',

@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 // `orca bot create --offer`: a bot proposes a new bot, and Orca puts a card in its chat. Nothing is
 // created until the owner presses Create bot on it.
 import { randomUUID } from 'node:crypto'
@@ -237,7 +238,7 @@ export const BOT_CREATE_OFFER_METHOD = defineMethod({
     }
     const agent = proposal.agent ?? bot.agent
     const model = proposal.launch?.model
-    const refusal = agent === 'pi' && model ? piModelOptionIdRefusal(model) : undefined
+    const refusal = isPiRpcAgent(agent) && model ? piModelOptionIdRefusal(model) : undefined
     if (refusal) {
       throw new InvalidArgumentError(refusal)
     }

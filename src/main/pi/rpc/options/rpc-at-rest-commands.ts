@@ -1,3 +1,4 @@
+import type { PiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { PrioritySemaphore } from '../../../../shared/concurrency/priority-semaphore'
 import {
   isLegacyAgentSessionAccountHome,
@@ -27,6 +28,7 @@ import {
 import { readPiRpcCommands } from './rpc-options'
 
 export type PiAtRestCommandDeps = {
+  agent?: PiRpcAgent
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
   resolveEnvironment: () => Promise<NodeJS.ProcessEnv>
   refreshEnvironmentAfterMiss?: (askedAt: number) => Promise<void>
@@ -62,7 +64,7 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
       missingWorkspaceIsFailure: true,
       resolveWorkspacePath: deps.resolveWorkspacePath,
       accepts: (record) =>
-        record.provider === 'pi' &&
+        record.provider === (deps.agent ?? 'pi') &&
         supportsSupervisedProviderChildLocation(record.location) &&
         isLegacyAgentSessionAccountHome(record.accountHome),
       scan: (record, cwd, isCurrent, _generation, contextSignal, admitted, demand) => {
@@ -79,6 +81,7 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
           try {
             const accountDir = requireLegacyAgentSessionAccountHome(record.accountHome).path
             const { env, command, prefixArgs } = await resolvePiRpcInvocation({
+              agent: deps.agent,
               accountDir,
               resolveEnvironment: deps.resolveEnvironment,
               ...(deps.resolveCommandSettings

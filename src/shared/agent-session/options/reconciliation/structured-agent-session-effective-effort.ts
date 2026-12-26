@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 import type { CatalogOption } from '../catalog-providers/agent-session-option-catalog-types'
 import type { AgentSessionModelCatalogResult } from '../../agent-session-model-catalog-wire'
 import { agentSessionEffortLevels } from '../model-catalog/agent-session-effort-levels'
@@ -46,7 +47,7 @@ export function savedEffectiveEffort(
   }: { inventory: AgentSessionModelCatalogResult; listedModelIds?: readonly string[] }
 ): string | undefined {
   const row =
-    model && listedModelIds && inventory.origin !== 'unknown' && agent !== 'pi'
+    model && listedModelIds && inventory.origin !== 'unknown' && !isPiRpcAgent(agent)
       ? listedModelDescribing(inventory.models, listedModelIds, model)
       : undefined
   const levels = agentSessionEffortLevels(row)

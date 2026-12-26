@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import type { TerminalAgent } from '../../../../shared/agent-status/identity/terminal-agent'
 import { antigravityComposerHoldsDraft } from '../../../../shared/terminal/input/antigravity-composer'
 import { readOmpComposerDraft } from '../../../../shared/terminal/input/omp-composer'
@@ -20,7 +21,7 @@ export function agentComposerHoldsUnsentText(
   if (context && (agent === 'opencode' || agent === 'opencode2')) {
     return openCodeComposerHoldsDraft(context)
   }
-  if (context && agent === 'pi') {
+  if (context && isPiRpcAgent(agent)) {
     return piComposerHoldsDraft(context)
   }
   if (context && agent === 'antigravity') {

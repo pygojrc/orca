@@ -1,9 +1,5 @@
 import * as claude from './claude-agent-view'
 import { resolveSetupAgentSequenceLaunchCommand } from '../../../../shared/agent-launch/startup/setup-agent-sequencing'
-import {
-  detectExplicitPiAgentKindFromCommand,
-  isPiCompatibleAgentType
-} from '../../../../shared/agent-launch/catalog/pi-agent-kind'
 import { applyTerminalGitCredentialPromptGuard } from '../../../../shared/shell/launch/terminal-git-credential-guard'
 import { ensureOpenCodeStartupPromptForLaunch } from '../../../opencode/startup-prompts/opencode-startup-prompt-installer'
 import { mimoCodeHookService } from '../../../mimo/hook-service'
@@ -29,6 +25,7 @@ import type { BuildPtyHostEnvOptions } from '../../../pty/host-env/types'
 import { stripInheritedOrcaCodexHomeOverride } from './codex-home'
 import {
   clearPiAgentShadowEnv,
+  preparePiKind,
   exposePiManagedExtensionEnv,
   isMimoLaunchCommand,
   resolveMimocodeSourceConfigDir,
@@ -58,11 +55,8 @@ export function buildPtyHostEnv(
   const claudeAllowed = allowLocalHook?.('claude') !== false || opts.awaitingHookDecision
   const viewOptions = claudeAllowed ? opts : { ...opts, agentStatusHooksEnabled: false }
   claude.applyClaudeAgentViewEnv(baseEnv, viewOptions)
-  const explicitPiAgentKind = isPiCompatibleAgentType(opts.launchAgent)
-    ? opts.launchAgent
-    : opts.launchAgent === undefined
-      ? detectExplicitPiAgentKindFromCommand(command)
-      : null
+  const pi001 = opts.launchAgent === 'pi-001'
+  const explicitPiAgentKind = preparePiKind(baseEnv, opts.launchAgent, command, opts.isWsl)
   const piAgentKind = explicitPiAgentKind ?? 'pi'
   const hasLaunchCommand = Boolean(command?.trim())
 
@@ -166,12 +160,12 @@ export function buildPtyHostEnv(
     clearPiAgentShadowEnv(baseEnv, 'omp')
     clearPiAgentShadowEnv(baseEnv, 'prime-agent')
     // Bare shells must not create agent homes; use existing Pi/OMP directories or userData for OMP status (#10196).
-    if (piAgentKind === 'pi' && isTuiAgentEnabled('pi', disabledTuiAgents)) {
+    if (piAgentKind === 'pi' && isTuiAgentEnabled(pi001 ? 'pi-001' : 'pi', disabledTuiAgents)) {
       const piEnv = piTitlebarExtensionService.buildPtyEnv(id, preexistingPiAgentDir, 'pi', {
         waiting: opts.pendingPlugins || locate('pi'),
         materializeDefaultHome: explicitPiAgentKind === 'pi',
         includeStatusExtension: allowLocalHook?.('pi'),
-        cliOnPath: opts.pendingPlugins || opts.agentsOnPath?.has('pi') === true
+        cliOnPath: opts.pendingPlugins || opts.agentsOnPath?.has(pi001 ? 'pi-001' : 'pi') === true
       })
       Object.assign(baseEnv, piEnv)
       exposePiManagedExtensionEnv(baseEnv, 'pi', piEnv)

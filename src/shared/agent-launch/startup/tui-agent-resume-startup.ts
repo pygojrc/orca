@@ -42,7 +42,13 @@ import {
 } from './agent-resume-recorded-os'
 
 // These open their session by path (Hermes by store), which reads across the WSL boundary.
-const OPENS_SESSION_BY_PATH: ReadonlySet<TuiAgent> = new Set(['pi', 'prime-agent', 'omp', 'hermes'])
+const OPENS_SESSION_BY_PATH: ReadonlySet<TuiAgent> = new Set([
+  'pi',
+  'pi-001',
+  'prime-agent',
+  'omp',
+  'hermes'
+])
 
 export function buildAgentResumeStartupPlan(requested: {
   agent: ResumableTuiAgent

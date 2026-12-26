@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 export function independentAgentModelCatalog(agent: string): boolean {
   return agent === 'claude' || agent === 'codex'
 }
@@ -29,7 +30,7 @@ export function expiresAgentModelListing(agent: string): boolean {
     agent === 'opencode2' ||
     agent === 'claude' ||
     agent === 'codex' ||
-    agent === 'pi'
+    isPiRpcAgent(agent)
   )
 }
 

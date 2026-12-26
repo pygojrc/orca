@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../../shared/agent-launch/catalog/pi-rpc-agent'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import {
   closeSync,
@@ -64,7 +65,7 @@ export function canonicalizeAgentSessionIdentity(
   if (!providerSession || !getAgentResumeArgv(agent, providerSession)) {
     throw new Error('agent_session_identity_required')
   }
-  if (agent !== 'pi' && agent !== 'prime-agent') {
+  if (!isPiRpcAgent(agent) && agent !== 'prime-agent') {
     return { agent, providerSession }
   }
   const transcriptPath = providerSession.transcriptPath
@@ -116,7 +117,7 @@ export class AgentSessionClaimSigner {
       args.identity.agent,
       args.identity.providerSession.key,
       args.identity.providerSession.id,
-      args.identity.agent === 'pi' || args.identity.agent === 'prime-agent'
+      isPiRpcAgent(args.identity.agent) || args.identity.agent === 'prime-agent'
         ? (args.identity.providerSession.transcriptPath ?? '')
         : ''
     ]

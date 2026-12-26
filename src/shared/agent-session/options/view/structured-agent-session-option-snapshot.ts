@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 import { nativeChatListlessModellessOptions } from '../../../native-chat/input/session-options/native-chat-session-option-values-without-model'
 import type {
   AgentSessionOptionCatalog,
@@ -170,13 +171,13 @@ function drawnModelControls(state: StructuredAgentSessionOptionState) {
   let values = normalises
     ? valuesUnderControls(catalog, controls, record.values, state.olderHost === true)
     : record.values
-  if (record.agent === 'pi' && state.reportedEffort !== undefined) {
+  if (isPiRpcAgent(record.agent) && state.reportedEffort !== undefined) {
     values = { ...values, effort: { value: state.reportedEffort, source: 'reported' } }
   }
   const requested = values.effort
   if (
     normalises &&
-    record.agent === 'pi' &&
+    isPiRpcAgent(record.agent) &&
     typeof requested?.value === 'string' &&
     requested.source !== 'reported'
   ) {

@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../agent-launch/catalog/pi-rpc-agent'
 import type { AgentSessionOptionCatalog } from './catalog-providers/agent-session-option-catalog-types'
 import {
   discoveredModel,
@@ -213,7 +214,7 @@ export function applyStructuredAgentSessionOptions(
     acceptedInputsStale: undefined,
     interactionModeSupported: current.interactionMode !== undefined,
     sessionNeverStarted: result.sessionNeverStarted,
-    reportedEffort: state.record.agent === 'pi' ? current.reportedEffort : undefined,
+    reportedEffort: isPiRpcAgent(state.record.agent) ? current.reportedEffort : undefined,
     fallbackModel: current.fallbackModel,
     catalog: keepCatalog ? state.catalog : answeredCatalog,
     fastModeRestricted:

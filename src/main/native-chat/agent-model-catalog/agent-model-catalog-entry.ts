@@ -284,7 +284,7 @@ function buildEntryWithSuccess(
     // The listing read the agent's settings but could not tell where its chats start.
     configured = null
   }
-  if (agent === 'pi' && source === 'discovery') {
+  if ((agent === 'pi' || agent === 'pi-001') && source === 'discovery') {
     return agentModelCatalogEntry(agent, fingerprint, listing, null, configured)
   }
   return source === 'discovery'

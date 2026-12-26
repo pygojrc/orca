@@ -1,3 +1,4 @@
+import { isPiRpcAgent } from '../../../agent-launch/catalog/pi-rpc-agent'
 import { structuredLaunchRequestedOptions } from '../../../native-chat/input/session-options/native-chat-session-option-defaults'
 import {
   commitStructuredAgentSessionOption,
@@ -263,7 +264,7 @@ export function structuredAgentSessionMessageSelection(
     }
     const raw =
       (id === 'effort' && view.acceptedInputSources !== undefined) ||
-      (view.record.agent === 'pi' && (id === 'model' || id === 'effort'))
+      (isPiRpcAgent(view.record.agent) && (id === 'model' || id === 'effort'))
         ? view.record.values[id]?.value
         : undefined
     const value =
