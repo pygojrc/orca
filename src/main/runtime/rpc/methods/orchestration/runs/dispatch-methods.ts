@@ -1,3 +1,4 @@
+import { superviseBotTask } from './supervise-bot-task'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { dispatchAccess } from '../access/run-access-rules'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
@@ -66,6 +67,19 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
       const assignee = assigneeParty?.address
       // A chat has no pane, process or agent to probe: it is reached as mail to it is.
       const chatAssignee = assigneeParty ? chatAssigneeOf(assigneeParty) : null
+      if (params.supervision) {
+        if (!chatAssignee || params.inject || params.dryRun || params.returnPreamble) {
+          throw new Error('Supervision requires a Bot chat without injection or preview flags')
+        }
+        return superviseBotTask({
+          runtime,
+          session: chatAssignee,
+          ...params,
+          action: params.supervision,
+          creator: startingDispatchCreator(runtime, params.from, orchestrationCaller, callerScope),
+          revalidate: revalidateLegacyCoordinator
+        })
+      }
       if (chatAssignee) {
         await admitChatAssignee(runtime, chatAssignee, db)
       }

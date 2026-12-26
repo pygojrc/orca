@@ -24,11 +24,29 @@ pnpm test src/main/acp/custom/ src/main/acp/session/start/acp-structured-handsha
 
 Linux fixture and 33 tests passed. The CLI handler uses simulated RPC. Verify the selected model and effort, denied new records on disabled and removed IDs, original chat and model after reload, and built-in creation. The handshake fixture inspects the actual session/new fields for name, SOUL text and cwd. Without the capability the only request must be initialize. Real adapter persistence, GUI picker and end-to-end remote Bot runs remain unverified. Model/effort editing uses the CLI and native chat. Arguments and environment are per registration.
 
-## Later stages
+## V3 supervised Bot chats (base d5b792f0)
 
-V3 pending. Keep custom scheduled runs blocked until the execution host and automation store support dynamic chat IDs. Exercise durable task IDs, dependency cycle rejection, exclusive dispatch, bounded retries, independent acceptance and restart reconciliation through the existing orchestration worker and automation paths. V4 pending. Require plugin ownership, revocation and renewed authorization when the command changes.
+Use matching builds of the CLI and runtime. From the owning coordinator, use an existing Run, task and active local Bot home chat. Keep the same target and task for all operations.
 
-## Pre-push evidence
+```sh
+pnpm exec tsx config/scripts/custom-acp/supervision.mjs
+pnpm exec tsx config/scripts/custom-acp/supervision-entry.mjs
+orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$SESSION" --supervision start --json
+orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$SESSION" --supervision status --json
+# Inspect the artifact separately before accepting. Supply actual findings.
+orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$SESSION" --supervision accept --review "$EVIDENCE" --json
+```
+
+- Expect one persisted dispatch per task, even with another connection or after reopening SQLite. The receipt binds the supervisor, chat, Bot, provider, operation, body fingerprint and journal turn. Existing databases acquire the table on first use. Existing task dependencies and decision gates still apply.
+- Poll status with a fresh request. An unambiguous successful journal outcome permits review. The worker cannot complete the task. The coordinator must verify the result independently and supply evidence for accept or reject. Evidence is recorded, its truth is not machine checked. Only acceptance unlocks dependents.
+- Up to four running leases, one per session, and 100 waiting tasks per database. Use pause on queued work, resume when ready. No automatic retry. Expiry after 30 minutes is checked on status or new claims. Cancel revokes the lease. Already admitted provider work may continue. Use a new task after failure.
+- Linux checks cover cross-connection replay, restart, mixed custom and built-in database bindings, queue, expiry and cancellation. The CLI script substitutes RPC transport and chat host, checks disabled admission, duplicate sends and journal review after removal. Run the V1 and V2 fixtures separately for stdio and role capability refusal. Full RPC transport, live mixed Bot execution, scheduling, Pi-001 and Electron remain unverified. Custom scheduled automation stays disabled.
+
+## V4 pending
+
+The plugin host currently grants agent launch and history access separately. Neither authorizes registering executables. Require installation-bound ownership, explicit command approval and revocation before publishing a plugin method.
+
+## V1 and V2 pre-push evidence
 
 `pnpm check:changed --base=38c17c436e015498d1b2938249f27c0afcdce344 --maxWorkers=2` ran once. 46 of 48 gates passed directly, including Node, Web, CLI and Bot eval types, formatting, localization and imports. Two gates failed on the combined run. The following focused rechecks passed.
 

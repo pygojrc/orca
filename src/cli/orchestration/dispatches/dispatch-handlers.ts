@@ -16,6 +16,7 @@ export const ORCHESTRATION_DISPATCH_HANDLER: Record<string, CommandHandler> = {
     const to = toFlag ? await resolveRecipientReference(client, toFlag) : toFlag
     const result = await callOrchestrationMutation<{
       dispatch: { id: string; task_id: string; status: string } | null
+      supervision?: unknown
       injected?: boolean
       dryRun?: boolean
       preamble?: string
@@ -24,12 +25,17 @@ export const ORCHESTRATION_DISPATCH_HANDLER: Record<string, CommandHandler> = {
       run: getOptionalStringFlag(flags, 'run'),
       to,
       from,
+      supervision: getOptionalStringFlag(flags, 'supervision'),
+      review: getOptionalStringFlag(flags, 'review'),
       inject: flags.has('inject') ? true : undefined,
       dryRun,
       returnPreamble,
       devMode: isDevCliInvocation()
     })
     printOrchestrationReceipt(result, { flags, json }, (value) => {
+      if (value.supervision) {
+        return JSON.stringify(value.supervision, null, 2)
+      }
       if (value.dryRun) {
         return value.preamble ?? ''
       }

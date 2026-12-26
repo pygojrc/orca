@@ -202,10 +202,10 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
   ...ORCHESTRATION_WORKER_COMMAND_SPECS,
   {
     path: ['orchestration', 'dispatch'],
-    summary: 'Dispatch a task to a terminal',
+    summary: 'Dispatch a task to a terminal or supervise a Bot chat',
     rootHelp: { section: 'Orchestration', order: -1 },
     usage:
-      'orca orchestration dispatch --task <task_id> --to <handle> [--from <handle>] [--run <run_id>] [--inject] [--dry-run] [--return-preamble] [--retry-request <id>] [--json]',
+      'orca orchestration dispatch --task <task_id> --to <handle> [--from <handle>] [--run <run_id>] [--inject] [--dry-run] [--return-preamble] [--supervision start|status|pause|resume|cancel|accept|reject] [--review <evidence>] [--retry-request <id>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'task',
@@ -215,6 +215,8 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
       'inject',
       'dry-run',
       'return-preamble',
+      'supervision',
+      'review',
       'retry-request'
     ],
     identityFlagRoles: { from: 'caller' }

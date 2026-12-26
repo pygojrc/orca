@@ -152,17 +152,26 @@ export const TaskListParams = lazyZodSchema(() =>
 )
 
 export const DispatchParams = lazyZodSchema(() =>
-  z.object({
-    task: requiredString('Missing --task'),
-    // Why: --to is optional so --dry-run can preview without a target; the handler enforces presence before any side-effecting work.
-    to: OptionalString,
-    from: OptionalString,
-    inject: OptionalBoolean,
-    dryRun: OptionalBoolean,
-    returnPreamble: OptionalBoolean,
-    devMode: OptionalBoolean,
-    run: OptionalString
-  })
+  z
+    .object({
+      task: requiredString('Missing --task'),
+      // Why: --to is optional so --dry-run can preview without a target; the handler enforces presence before any side-effecting work.
+      to: OptionalString,
+      from: OptionalString,
+      supervision: z
+        .enum(['start', 'status', 'resume', 'pause', 'accept', 'reject', 'cancel'])
+        .optional(),
+      review: z.string().trim().min(1).max(4096).optional(),
+      inject: OptionalBoolean,
+      dryRun: OptionalBoolean,
+      returnPreamble: OptionalBoolean,
+      devMode: OptionalBoolean,
+      run: OptionalString
+    })
+    .refine(
+      (p) => !p.review || p.supervision === 'accept' || p.supervision === 'reject',
+      'Review requires supervised acceptance or rejection'
+    )
 )
 
 /** An Orca agent session id; the answer is its conversation's Orca session ID. */
