@@ -60,7 +60,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         orchestrationMutation,
         callerScope
       },
-      { task }
+      { task, run }
     ) => {
       const db = runtime.getOrchestrationDb()
       const assigneeParty = params.to ? resolveDispatchAssigneeParty(params.to, db) : undefined
@@ -75,6 +75,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           runtime,
           session: chatAssignee,
           ...params,
+          boundRun: run,
           action: params.supervision,
           creator: startingDispatchCreator(runtime, params.from, orchestrationCaller, callerScope),
           revalidate: revalidateLegacyCoordinator

@@ -7,10 +7,23 @@ for await (const line of createInterface({ input: process.stdin })) {
     case 'initialize':
       result = {
         protocolVersion: Number(process.argv[2] ?? 1),
-        agentCapabilities: { loadSession: true }
+        agentCapabilities: {
+          loadSession: true,
+          ...(process.argv[3] === 'supervised'
+            ? { _meta: { orca: { systemPrompt: { append: true } } } }
+            : {})
+        }
       }
       break
     case 'session/new':
+      if (
+        process.argv[3] === 'no-role' ||
+        (process.argv[3] === 'supervised' &&
+          (!params._meta?.orca?.systemPrompt?.append?.includes('You are Archivist') ||
+            params.cwd !== process.cwd()))
+      ) {
+        process.exit(34)
+      }
       session = process.env.ORCA_FIXTURE_PROFILE
       result = { sessionId: session }
       break
@@ -22,6 +35,12 @@ for await (const line of createInterface({ input: process.stdin })) {
       result = {}
       break
     case 'session/prompt':
+      if (
+        process.argv[3] === 'supervised' &&
+        !params.prompt.some((block) => block.text?.includes('Read build log'))
+      ) {
+        process.exit(35)
+      }
       if (!session || params.sessionId !== session) {
         process.exit(32)
       }

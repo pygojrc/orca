@@ -30,7 +30,7 @@ Use matching builds of the CLI and runtime. From the owning coordinator, use an 
 
 ```sh
 pnpm exec tsx config/scripts/custom-acp/supervision.mjs
-pnpm exec tsx config/scripts/custom-acp/supervision-entry.mjs
+node config/scripts/custom-acp/run-supervision.mjs
 orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$SESSION" --supervision start --json
 orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$SESSION" --supervision status --json
 # Inspect the artifact separately before accepting. Supply actual findings.
@@ -40,7 +40,7 @@ orca orchestration dispatch --task "$TASK" --run "$RUN" --to "orca_session_id:$S
 - Expect one persisted dispatch per task, even with another connection or after reopening SQLite. The receipt binds the supervisor, chat, Bot, provider, operation, body fingerprint and journal turn. Existing databases acquire the table on first use. Existing task dependencies and decision gates still apply.
 - Poll status with a fresh request. An unambiguous successful journal outcome permits review. The worker cannot complete the task. The coordinator must verify the result independently and supply evidence for accept or reject. Evidence is recorded, its truth is not machine checked. Only acceptance unlocks dependents.
 - Up to four running leases, one per session, and 100 waiting tasks per database. Use pause on queued work, resume when ready. No automatic retry. Expiry after 30 minutes is checked on status or new claims. Cancel revokes the lease. Already admitted provider work may continue. Use a new task after failure.
-- Linux checks cover cross-connection replay, restart, mixed custom and built-in database bindings, queue, expiry and cancellation. The CLI script substitutes RPC transport and chat host, checks disabled admission, duplicate sends and journal review after removal. Run the V1 and V2 fixtures separately for stdio and role capability refusal. Full RPC transport, live mixed Bot execution, scheduling, Pi-001 and Electron remain unverified. Custom scheduled automation stays disabled.
+- Linux checks cover cross-connection replay, restart, mixed custom and built-in database bindings, queue, expiry and cancellation. The CLI script calls the RPC handler in process with a simulated chat host and real SQLite worker. An executable stdio adapter checks role metadata, cwd and task text. Missing role capability must fail before session open. A successful task survives database and worker restart, repeated start and removal. Only independent acceptance releases the simulated Codex dependent. The coordinator must be a local owner bound to a nonlegacy Run. Full RPC transport, live mixed Bot execution, scheduling, Pi-001 and Electron remain unverified. Custom scheduled automation stays disabled.
 
 ## V4 pending
 
@@ -54,3 +54,7 @@ The plugin host currently grants agent launch and history access separately. Nei
 - Four QR cancellation cases timed out when cloud proxy routing bypassed the test fetch mock. With only the mock account hosts in the test's additional NO_PROXY and no_proxy list, all six bots-lark.test.ts tests passed. Installed the mobile lockfile and ran the selected bot-item-file-open.test.ts, five passed.
 
 The old cloud run's 18 unidentified test files have not been individually reconciled. No full suite, real QR login, real Pi-001 or Electron validation.
+
+### V3 verification
+
+The first preflight passed 32 of 33 checks. Its blocking SQLite check caught synchronous supervision writes. Moved them to a dedicated worker with an existing-file connection and repeated coordinator generation checks. The focused blocking ratchets and changed-code quality now pass without baseline increases. Node and CLI type checks, both supervision scripts, the multi-turn adapter and Bot configuration scripts passed. Nine focused tests passed in four files. The original 33 checks were not repeated as a group. Desktop packaging and remote deployment remain unverified.

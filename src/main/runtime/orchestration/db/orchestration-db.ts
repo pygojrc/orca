@@ -187,11 +187,25 @@ export class OrchestrationDb extends OrchestrationConnection {
   readonly peerRuns: PeerRunStore
   readonly mutationReceipts: MutationReceiptStore
 
-  constructor(dbPath: (string & {}) | ':memory:') {
+  constructor(
+    readonly dbPath: (string & {}) | ':memory:',
+    mode?: 'supervision-worker'
+  ) {
     super()
     try {
-      this.open(dbPath)
+      if (mode === 'supervision-worker') {
+        // The owner already migrated this file. A secondary writer never repairs or replaces it.
+        this.connect(dbPath, true)
+        this.workerDockSources = new WorkerDockSourcePresence(this.db)
+        this.installNotices()
+      } else {
+        this.open(dbPath)
+      }
     } catch (error) {
+      if (mode === 'supervision-worker') {
+        this.db?.close()
+        throw error
+      }
       if (dbPath === ':memory:' || !(isSqliteCorruption(error) || isUnusableDatabaseError(error))) {
         this.db?.close()
         throw error

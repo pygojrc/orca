@@ -27,7 +27,7 @@ type Binding = Pick<SupervisedReceipt, 'task' | 'supervisor' | 'session' | 'bot'
 const terminal = ['accepted', 'failed', 'cancelled']
 
 /** Opt-in on existing databases. The trigger also fences legacy worker_done and task updates. */
-export function supervisedTasks(db: OrchestrationDb) {
+function installSupervision(db: OrchestrationDb) {
   const sql = db.db
   sql.exec(`CREATE TABLE IF NOT EXISTS supervised_chat_tasks(
  task TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE, supervisor TEXT NOT NULL,
@@ -42,6 +42,10 @@ export function supervisedTasks(db: OrchestrationDb) {
  (OLD.status='dispatched' AND NEW.status NOT IN ('failed','completed')) OR
  (s.state IN ('accepted','failed','cancelled') AND OLD.status IN ('completed','failed'))))
  BEGIN SELECT RAISE(ABORT,'Supervised task requires independent acceptance or a new task'); END;`)
+}
+export function supervisedTasks(db: OrchestrationDb) {
+  installSupervision(db)
+  const sql = db.db
   function read(task: string) {
     const row = sql.prepare('SELECT * FROM supervised_chat_tasks WHERE task=?').get(task)
     return row ? schema.parse(row) : null
