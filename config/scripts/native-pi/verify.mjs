@@ -36,7 +36,7 @@ function choices(disabledTuiAgents) {
     true
   )
 }
-async function run(registration, api, bot) {
+async function prepareProfile(registration, api, bot) {
   const agent = registration.definition.agent
   assert(isBotAgent(agent))
   const accountHome = await registration.resolveAccountHome({ launchEnv: {} })
@@ -87,6 +87,10 @@ async function run(registration, api, bot) {
     const listing = await probe(accountHome)
     assert(listing.models.some((item) => item.id === `fixture/${model}`))
   }
+  return { agent, accountHome, cwd, env }
+}
+async function run(registration, api, bot) {
+  const { agent, accountHome, cwd, env } = await prepareProfile(registration, api, bot)
   const marker = randomUUID(),
     proof = randomUUID()
   await writeFile(join(cwd, 'proof.txt'), proof)
