@@ -1,3 +1,4 @@
+import { TUI_AGENT_DISPLAY_NAMES } from '../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import { getCatalogPlatform } from './agent-catalog-platform'
 import openClaudeLogoUrl from '../../../../../resources/openclaude-logo.png?url'
 import {
@@ -126,7 +127,7 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
     },
     {
       id: 'pi-001',
-      label: 'Pi-001',
+      label: TUI_AGENT_DISPLAY_NAMES['pi-001'],
       cmd: 'pi-001',
       homepageUrl: 'https://pi.dev'
     },
