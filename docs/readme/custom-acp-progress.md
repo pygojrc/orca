@@ -27,3 +27,12 @@ Linux fixture and 33 tests passed. The CLI handler uses simulated RPC. Verify th
 ## Later stages
 
 V3 pending. Keep custom scheduled runs blocked until the execution host and automation store support dynamic chat IDs. Exercise durable task IDs, dependency cycle rejection, exclusive dispatch, bounded retries, independent acceptance and restart reconciliation through the existing orchestration worker and automation paths. V4 pending. Require plugin ownership, revocation and renewed authorization when the command changes.
+
+## Pre-push evidence
+
+`pnpm check:changed --base=38c17c436e015498d1b2938249f27c0afcdce344 --maxWorkers=2` ran once. 46 of 48 gates passed directly, including Node, Web, CLI and Bot eval types, formatting, localization and imports. Two gates failed on the combined run. The following focused rechecks passed.
+
+- Merged duplicate imports in bot-record-schemas.ts. Changed-code quality passed against the same base.
+- Four QR cancellation cases timed out when cloud proxy routing bypassed the test fetch mock. With only the mock account hosts in the test's additional NO_PROXY and no_proxy list, all six bots-lark.test.ts tests passed. Installed the mobile lockfile and ran the selected bot-item-file-open.test.ts, five passed.
+
+The old cloud run's 18 unidentified test files have not been individually reconciled. No full suite, real QR login, real Pi-001 or Electron validation.
