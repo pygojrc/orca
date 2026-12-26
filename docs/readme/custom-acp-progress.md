@@ -86,3 +86,24 @@ The old cloud run's 18 unidentified test files have not been individually reconc
 The development plugin script passed, including uninstall during approval and renewed approval after registration changes. The multi-turn fixture, Bot CLI script, supervision entry script and Node, Web and CLI type checks passed. Of ten selected regression files, eight passed. Electron's binary download failed in plugin-service-refresh.test.ts and plugin-agent-launch.test.ts. The focused recheck after deferring provider imports hit the same installation failure. Stopped those checks per AGENTS.md. No GUI, live Pi-001 or actual desktop consent result is claimed.
 
 The V4 preflight against f48f39bb passed 45 of 46 gates, including all four type projects, localization, blocking checks, imports, format and quality. The aggregate unit gate selected the same two Electron failures again. No individual reruns followed. The orcad Node JavaScript build verified its launcher, workers, CLI and server bundle. Checked the built dispatch help and ran the supervision fixture with the production-built worker. A temporary Unix socket accepted a connection and returned data on this host. The 18 earlier unidentified files remain unverified.
+
+### Local model acceptance with public Pi
+
+Run from the repository root on Linux with Orca dependencies installed. Tested with Node 24.22.3. Only package installation needs the npm registry. Use a new temporary prefix.
+
+```sh
+export ORCA_BACKGROUND_LAUNCH=1
+prefix=$(mktemp -d)
+npm install --prefix "$prefix" --ignore-scripts --no-audit --no-fund pi-acp@0.0.36 @earendil-works/pi-coding-agent@1.12.0
+pnpm exec tsx config/scripts/custom-acp/loopback-pi.mjs "$prefix"
+node config/scripts/custom-acp/run-supervision.mjs "$prefix"
+node config/scripts/custom-acp/run-supervision.mjs
+```
+
+The local server binds a random port on 127.0.0.1. It has one fake model, accepts only a dummy bearer value and never forwards requests. Both Node child processes get a temporary profile, an explicit environment and a TCP guard for the fixture port. Use only the trusted test packages. The guard is not a general sandbox. The scripts remove the temporary chat and database directories. The npm prefix remains for reuse.
+
+- The direct HTTP checks cover missing authorization, GET /v1/models and JSON replies from /v1/chat/completions and /v1/responses. To script a new exchange, import loopbackModel from config/scripts/custom-acp/loopback-model.mjs and enqueue steps with `mock.steps.push({ read: true }, { text: 'done' }, { status: 503 }, { stall: true })`. Each valid model POST consumes one step. An empty queue returns 409. Inspect mock.calls in memory and await mock.close() in finally.
+- Chat uses Orca's dynamic registry, native structured ACP handshake and first turn dispatcher with an in-memory journal sink. Subsequent prompts use the same ACP connection directly. Both streaming formats must return the random content of temporary proof.txt under the original tool call ID, preserve prior text and recover after each of 429, 503 and a two-second client timeout. Expect nine Pi requests per format.
+- The second script uses CLI and RPC dispatch handlers, SQLite and a simulated host with a real adapter handshake. The pinned adapter lacks agentCapabilities._meta.orca.systemPrompt.append. Orca must reject the Archivist role before model traffic and retain the failed supervision record and reason after reopening SQLite. The last command runs the separate simulated positive role and dependency regression.
+
+These checks exercise public pi-acp and Pi. Pi-001, a successful role-bearing task on this adapter, a live provider and the Electron UI remain unverified.

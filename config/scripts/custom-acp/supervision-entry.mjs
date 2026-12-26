@@ -1,3 +1,5 @@
+import { loopbackProfile } from './loopback-profile.mjs'
+import { loopbackModel } from './loopback-model.mjs'
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { ORCHESTRATION_DISPATCH_HANDLER } from '../../../src/cli/orchestration/dispatches/dispatch-handlers'
@@ -61,7 +63,8 @@ async function prompt(blocks) {
     command: spec.command,
     args: spec.args({ fullAccess: false, pluginDirs: [] }),
     cwd: dir,
-    env: spec.env
+    env: spec.env,
+    envToDelete: Object.keys(process.env).filter((key) => !Object.hasOwn(spec.env, key))
   })
   try {
     await child.spawned
@@ -159,21 +162,35 @@ async function command(supervision, review) {
   return row
 }
 async function verify() {
+  const mock = process.argv[2] ? await loopbackModel() : null
   try {
     const args = [join(process.cwd(), 'config/scripts/custom-acp/adapter.mjs'), '1']
-    const profile = {
-      id: agent,
-      name: 'One',
-      command: process.execPath,
-      args: [...args, 'no-role'],
-      env: { ORCA_FIXTURE_PROFILE: 'one' }
-    }
+    const profile = mock
+      ? await loopbackProfile(dir, process.argv[2], 'openai-completions', mock, agent)
+      : {
+          id: agent,
+          name: 'One',
+          command: process.execPath,
+          args: [...args, 'no-role'],
+          env: { ORCA_FIXTURE_PROFILE: 'one' }
+        }
     syncCustomAcpAgents([{ ...profile, disabled: true }])
     await assert.rejects(command('start'), /disabled or removed/)
     syncCustomAcpAgents([profile])
     assert.equal((await command('start')).state, 'failed')
     assert.match(row.result, /systemPrompt.append=true/)
     assert.equal(sends, 0)
+    if (mock) {
+      db.close()
+      db = new OrchestrationDb(join(dir, 'tasks.db'))
+      assert.equal((await command('status')).state, 'failed')
+      assert.match(row.result, /systemPrompt.append=true/)
+      assert.deepEqual(mock.requests, [])
+      console.log(
+        'PASS real pi-acp refused Archivist role, persisted failed after reopen, zero HTTP requests'
+      )
+      return
+    }
     role = true
     syncCustomAcpAgents([{ ...profile, args: [...args, 'supervised'] }])
     task = db.tasks.createTask({ runId: run, spec: 'Read build log' }).id
@@ -202,6 +219,7 @@ async function verify() {
       'PASS CLI, RPC, SQLite worker, simulated chat host, stdio role refusal and task, restart, removal, mock Codex dependent'
     )
   } finally {
+    await mock?.close()
     setStructuredAgentSessionHost(null)
     db.close()
     rmSync(dir, { recursive: true, force: true })

@@ -17,7 +17,9 @@ try {
     entryNames: '[name]',
     outdir: dir
   })
-  execFileSync(process.execPath, [join(dir, 'supervision-entry.js')], { stdio: 'inherit' })
+  execFileSync(process.execPath, [join(dir, 'supervision-entry.js'), ...process.argv.slice(2)], {
+    stdio: 'inherit'
+  })
 } finally {
   await rm(dir, { recursive: true, force: true })
 }
