@@ -2,6 +2,15 @@ name: Build Orca Linux x64
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified files to GitHub Releases (development builds are prereleases)
+        type: boolean
+        default: false
+      stable_revision:
+        description: Stable ms revision for this source (use a new number to publish a new revision)
+        type: string
+        default: '1'
   push:
     branches: [build/linux-x64, build/stable-linux-x64]
 
@@ -13,6 +22,10 @@ jobs:
     if: github.repository == 'pygojrc/orca'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      source: ${{ steps.release.outputs.source }}
+      version: ${{ steps.release.outputs.version }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
       ORCA_CI_MAIN_SOURCEMAPS: '0'
@@ -41,12 +54,14 @@ jobs:
         shell: bash
         env:
           STABLE_BASE: '1.4.323'
-          MS_REVISION: '1'
+          MS_REVISION: ${{ inputs.stable_revision || '1' }}
+          PUBLISH: ${{ inputs.publish || false }}
         run: |
           set -euo pipefail
           case "$GITHUB_REF" in
             refs/heads/main|refs/heads/ms-stable|refs/heads/build/stable-linux-x64)
               test "$(node -p "require('./package.json').version")" = "$STABLE_BASE"
+              [[ "$MS_REVISION" =~ ^[1-9][0-9]*$ ]]
               version="${STABLE_BASE}+ms.${MS_REVISION}"
               ;;
             refs/heads/ms|refs/heads/build/linux-x64)
@@ -55,6 +70,10 @@ jobs:
               ;;
             *) echo "Unsupported build ref: $GITHUB_REF" >&2; exit 1 ;;
           esac
+          if [[ "$PUBLISH" == true ]]; then
+            existing="$(git ls-remote --tags --refs origin "refs/tags/v$version")"
+            if [[ -n "$existing" ]]; then echo "Tag v$version already exists" >&2; exit 1; fi
+          fi
           node - "$version" <<'NODE'
           const fs = require('node:fs')
           const pkg = require('./package.json')
@@ -115,9 +134,88 @@ jobs:
           sha256sum --check SHA256SUMS
 
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: orca-linux-x64-${{ steps.release.outputs.version }}-${{ steps.release.outputs.source }}
           path: dist/deliverables/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+  publish:
+    if: github.repository == 'pygojrc/orca' && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: orca-linux-release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ${{ needs.package.outputs.source }}
+      VERSION: ${{ needs.package.outputs.version }}
+      ARTIFACT: ${{ needs.package.outputs.artifact }}
+      BUILD_RUN: ${{ github.run_id }}
+    steps:
+      - name: Verify the original build
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\+ms\.[1-9][0-9]*|-ms\.dev\.[0-9]{8}\.[0-9]+)$ ]]
+          [[ "$ARTIFACT" =~ ^[0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY"
+          gh api "$api/actions/artifacts/$ARTIFACT" > artifact.json
+          jq -e --arg name "orca-linux-x64-$VERSION-$SOURCE" --arg run "$BUILD_RUN" '
+            .name == $name and (.expired | not) and (.workflow_run.id | tostring) == $run
+          ' artifact.json
+          digest="$(jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$"))' artifact.json)"
+          gh api "$api/actions/artifacts/$ARTIFACT/zip" > build.zip
+          echo "${digest#sha256:}  build.zip" | sha256sum -c -
+          deb="orca-ide_${VERSION}_amd64.deb"
+          diff -u <(printf '%s\n' SHA256SUMS "$deb" orca-linux.AppImage | sort) <(unzip -Z1 build.zip | sort)
+          unzip -q build.zip
+          test -f "$deb" && test ! -L "$deb"
+          test -f orca-linux.AppImage && test ! -L orca-linux.AppImage
+          test -f SHA256SUMS && test ! -L SHA256SUMS
+          sha256sum orca-linux.AppImage "$deb" | cmp - SHA256SUMS
+          test "$(dpkg-deb -f "$deb" Package)" = orca-ide
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          test "$(dpkg-deb -f "$deb" Version)" = "$(printf '%s' "$VERSION" | tr '-' '~')"
+          sha256sum SHA256SUMS orca-linux.AppImage "$deb" > expected.txt
+
+      - name: Publish verified assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          tag="v$VERSION"
+          deb="orca-ide_${VERSION}_amd64.deb"
+          latest=true
+          prerelease=false
+          if [[ "$VERSION" == *-ms.dev.* ]]; then
+            latest=false
+            prerelease=true
+          fi
+          gh api --paginate "$api/releases?per_page=100" --jq '.[].tag_name' > existing.txt
+          if grep -Fxq "$tag" existing.txt; then echo "Release already exists: $tag" >&2; exit 1; fi
+          gh api "$api/git/matching-refs/tags/$tag" --jq '.[].ref' > tags.txt
+          if grep -Fxq "refs/tags/$tag" tags.txt; then echo "Tag already exists: $tag" >&2; exit 1; fi
+          gh api --method POST "$api/git/refs" -f ref="refs/tags/$tag" -f sha="$SOURCE"
+          notes="Orca Linux x64 · $VERSION
+          Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SOURCE
+          Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN
+
+          Download the amd64 DEB or AppImage and verify it with SHA256SUMS."
+          id="$(gh api --method POST "$api/releases" -f tag_name="$tag" -f target_commitish="$SOURCE" -f name="Orca Linux x64 $tag" -f body="$notes" -F draft=true -F prerelease="$prerelease" --jq .id)"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "$deb" orca-linux.AppImage SHA256SUMS
+          gh api "$api/releases/$id/assets" > assets.json
+          test "$(jq length assets.json)" = 3
+          while read -r hash file; do
+            jq -e --arg file "$file" --arg digest "sha256:$hash" 'any(.[]; .name == $file and .state == "uploaded" and .digest == $digest)' assets.json
+          done < expected.txt
+          test "$(gh api "$api/git/ref/tags/$tag" --jq .object.sha)" = "$SOURCE"
+          gh api --method PATCH "$api/releases/$id" -F draft=false -F prerelease="$prerelease" -f make_latest="$latest" --jq .html_url >> "$GITHUB_STEP_SUMMARY"
