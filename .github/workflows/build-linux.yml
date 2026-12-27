@@ -77,6 +77,7 @@ jobs:
 
       - name: Package Linux x64
         env:
+          ORCA_LOCAL_BUILD_VERSION: ${{ steps.release.outputs.version }}
           ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
           pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --x64 --publish never
@@ -98,7 +99,10 @@ jobs:
           cd dist
           test -s orca-linux.AppImage
           test "$(dpkg-deb -f "$deb" Architecture)" = amd64
-          test "$(dpkg-deb -f "$deb" Version)" = "${version//-/~}"
+          expected_deb_version="$(printf '%s' "$version" | tr '-' '~')"
+          actual_deb_version="$(dpkg-deb -f "$deb" Version)"
+          echo "DEB version: $actual_deb_version (expected $expected_deb_version)"
+          test "$actual_deb_version" = "$expected_deb_version"
           test "$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./opt/Orca/resources/package-type)" = deb
           dpkg-deb --fsys-tarfile "$deb" | tar -t > "$RUNNER_TEMP/deb-files.txt"
           if grep -F '/resources/node-runtime' "$RUNNER_TEMP/deb-files.txt"; then exit 1; fi
