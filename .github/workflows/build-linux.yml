@@ -3,7 +3,7 @@ name: Build Orca Linux x64
 on:
   workflow_dispatch:
   push:
-    branches: [build/linux-x64]
+    branches: [build/linux-x64, build/stable-linux-x64]
 
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'ms-stable' || github.sha }}
           persist-credentials: false
 
       - name: Install Linux package tools
@@ -34,6 +35,36 @@ jobs:
             mobile/pnpm-lock.yaml
       - uses: ./.github/actions/install-mobile-dependencies
       - uses: ./.github/actions/prepare-wayland-clipboard
+
+      - name: Set the package version for this build
+        id: release
+        shell: bash
+        env:
+          STABLE_BASE: '1.4.323'
+          MS_REVISION: '1'
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/heads/ms-stable|refs/heads/build/stable-linux-x64)
+              test "$(node -p "require('./package.json').version")" = "$STABLE_BASE"
+              version="${STABLE_BASE}+ms.${MS_REVISION}"
+              ;;
+            refs/heads/ms|refs/heads/build/linux-x64)
+              patch="${STABLE_BASE##*.}"
+              version="${STABLE_BASE%.*}.$((patch + 1))-ms.dev.$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}"
+              ;;
+            *) echo "Unsupported build ref: $GITHUB_REF" >&2; exit 1 ;;
+          esac
+          node - "$version" <<'NODE'
+          const fs = require('node:fs')
+          const pkg = require('./package.json')
+          pkg.version = process.argv[2]
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+          NODE
+          source_sha="$(git rev-parse HEAD)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "source=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "Orca Linux x64 $version ($source_sha)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build desktop, CLI, WSL guest and mobile web
         run: |
@@ -67,6 +98,7 @@ jobs:
           cd dist
           test -s orca-linux.AppImage
           test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          test "$(dpkg-deb -f "$deb" Version)" = "${version//-/~}"
           test "$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./opt/Orca/resources/package-type)" = deb
           dpkg-deb --fsys-tarfile "$deb" | tar -t > "$RUNNER_TEMP/deb-files.txt"
           if grep -F '/resources/node-runtime' "$RUNNER_TEMP/deb-files.txt"; then exit 1; fi
@@ -80,7 +112,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: orca-linux-x64-${{ github.sha }}
+          name: orca-linux-x64-${{ steps.release.outputs.version }}-${{ steps.release.outputs.source }}
           path: dist/deliverables/
           if-no-files-found: error
           retention-days: 14
